@@ -742,6 +742,8 @@
         const HISTORY_STORAGE_KEY = 'kazepulse_persistent_history_v2';
         const PREFS_STORAGE_KEY = 'kazepulse_persistent_prefs_v2';
         const SESSION_STORAGE_KEY = 'kazepulse_user_session_v1';
+        const SHARED_BIN_ID = '6b0ef387b96ff6614aa9d6dc';
+        const SHARED_API_URL = `https://api.jsonbin.io/v3/b/${SHARED_BIN_ID}`;
         const MAIN_SERVER_STREAM = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4';
         const ADMIN_EMAILS = [
             'galaxycookie670@gmail.com',
@@ -863,6 +865,48 @@
                     subtitlesEn: []
                 }))
             }));
+        }
+
+        let isSyncingSharedStore = false;
+
+        async function syncCatalogToSharedServer(seriesList) {
+            if (isSyncingSharedStore) return false;
+            isSyncingSharedStore = true;
+            try {
+                const payloadCatalog = buildLightweightCatalogSnapshot(seriesList);
+                const res = await fetch(SHARED_API_URL, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        catalog: payloadCatalog,
+                        updatedAt: new Date().toISOString()
+                    })
+                });
+                return res.ok;
+            } catch (err) {
+                return false;
+            } finally {
+                isSyncingSharedStore = false;
+            }
+        }
+
+        async function loadCatalogFromSharedServer() {
+            try {
+                const res = await fetch(`${SHARED_API_URL}/latest`, {
+                    cache: 'no-store'
+                });
+                if (!res.ok) return null;
+                const data = await res.json();
+                const record = data?.record && typeof data.record === 'object' ? data.record : data;
+                const remoteCatalog = Array.isArray(record?.catalog)
+                    ? record.catalog
+                    : (Array.isArray(record) ? record : null);
+                return Array.isArray(remoteCatalog) && remoteCatalog.length > 0 ? remoteCatalog : null;
+            } catch (err) {
+                return null;
+            }
         }
 
         function loadCatalog() {
@@ -997,6 +1041,11 @@
                 safeSetItem(STORAGE_KEY, JSON.stringify(lite));
                 showToast('נשמר במצב קל כדי לחסוך מקום באחסון המקומי.');
             }
+            syncCatalogToSharedServer(catalog).then((ok) => {
+                if (ok) {
+                    showToast('הסדרות והפרקים עודכנו לכולם בשרת המשותף!');
+                }
+            });
         }
 
         function applyAdminVisibility() {
@@ -2454,6 +2503,14 @@
         applyAdminVisibility();
         updatePendingRequestsBadge();
         renderCatalog();
+
+        loadCatalogFromSharedServer().then((remoteCatalog) => {
+            if (Array.isArray(remoteCatalog) && remoteCatalog.length > 0) {
+                catalog = mergeCatalogWithDefaults(remoteCatalog);
+                safeSetItem(STORAGE_KEY, JSON.stringify(catalog));
+                renderCatalog();
+            }
+        });
     </script>
 </body>
 </html>
