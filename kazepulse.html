@@ -701,7 +701,7 @@
 
                 <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-800">
                     <button type="button" id="cancelAddModalBtn" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold">ביטול</button>
-                    <button type="submit" class="px-5 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-500 hover:to-cyan-500 text-white font-bold shadow-lg">
+                    <button type="submit" id="submitEpisodeReqBtn" class="px-5 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-500 hover:to-cyan-500 text-white font-bold shadow-lg">
                         שלח בקשה לבדיקה
                     </button>
                 </div>
@@ -722,9 +722,14 @@
                         <p class="text-[11px] text-slate-400">ערוך או השלם כתוביות באנגלית, תמונת כריכה ופרטי פרק ואז אשר לפרסום</p>
                     </div>
                 </div>
-                <button id="closeModerationModalBtn" type="button" class="text-slate-400 hover:text-white w-8 h-8 flex items-center justify-center rounded-lg">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
+                <div class="flex items-center gap-1.5">
+                    <button id="refreshRequestsBtn" type="button" title="רענן בקשות מהשרת" class="text-cyan-300 hover:text-white bg-slate-900 border border-slate-700 px-2.5 py-1.5 rounded-lg text-xs font-bold">
+                        <i class="fa-solid fa-rotate ml-1"></i>רענן
+                    </button>
+                    <button id="closeModerationModalBtn" type="button" class="text-slate-400 hover:text-white w-8 h-8 flex items-center justify-center rounded-lg">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
             </div>
 
             <div id="requestsListContainer" class="space-y-3 max-h-[68vh] overflow-y-auto pl-1 text-xs sm:text-sm"></div>
@@ -861,19 +866,74 @@
                     number: ep.number,
                     title: ep.title || '',
                     videoUrl: ep.videoUrl && !String(ep.videoUrl).startsWith('blob:') ? ep.videoUrl : MAIN_SERVER_STREAM,
-                    subtitles: [],
-                    subtitlesEn: []
+                    subtitles: Array.isArray(ep.subtitles) ? ep.subtitles.slice(0, 600) : [],
+                    subtitlesEn: Array.isArray(ep.subtitlesEn) ? ep.subtitlesEn.slice(0, 600) : []
                 }))
+            }));
+        }
+
+        function buildLightweightRequestsSnapshot(reqList) {
+            return (Array.isArray(reqList) ? reqList : []).slice(0, 50).map(req => ({
+                id: req.id,
+                requester: req.requester || '',
+                targetSeriesId: req.targetSeriesId || 'new',
+                seriesTitle: req.seriesTitle || '',
+                newSeries: req.newSeries || null,
+                episode: {
+                    number: req.episode?.number || 1,
+                    title: req.episode?.title || '',
+                    videoUrl: req.episode?.videoUrl && !String(req.episode.videoUrl).startsWith('blob:')
+                        ? req.episode.videoUrl
+                        : MAIN_SERVER_STREAM,
+                    videoFileName: req.episode?.videoFileName || '',
+                    subtitles: Array.isArray(req.episode?.subtitles) ? req.episode.subtitles.slice(0, 600) : [],
+                    subtitlesEn: Array.isArray(req.episode?.subtitlesEn) ? req.episode.subtitlesEn.slice(0, 600) : []
+                },
+                createdAt: req.createdAt || new Date().toISOString()
             }));
         }
 
         let isSyncingSharedStore = false;
 
-        async function syncCatalogToSharedServer(seriesList) {
-            if (isSyncingSharedStore) return false;
+        async function loadSharedStoreFromServer() {
+            try {
+                const res = await fetch(`${SHARED_API_URL}/latest`, {
+                    cache: 'no-store'
+                });
+                if (!res.ok) return null;
+                const data = await res.json();
+                const record = data?.record && typeof data.record === 'object' ? data.record : data;
+                const remoteCatalog = Array.isArray(record?.catalog)
+                    ? record.catalog
+                    : (Array.isArray(record) ? record : null);
+                const remoteRequests = Array.isArray(record?.requests) ? record.requests : null;
+                return { catalog: remoteCatalog, requests: remoteRequests };
+            } catch (err) {
+                return null;
+            }
+        }
+
+        async function syncAllToSharedServer(seriesList, requestsList) {
+            if (isSyncingSharedStore) {
+                await new Promise(r => setTimeout(r, 400));
+            }
             isSyncingSharedStore = true;
             try {
+                // משיכת המצב העדכני מהשרת לפני שמירה כדי שלא לדרוס בקשות של משתמשים אחרים
+                const latestRemote = await loadSharedStoreFromServer();
+                let mergedRequests = Array.isArray(requestsList) ? requestsList.slice() : [];
+                if (latestRemote && Array.isArray(latestRemote.requests)) {
+                    const localIds = new Set(mergedRequests.map(r => r.id));
+                    latestRemote.requests.forEach(remoteReq => {
+                        if (remoteReq && remoteReq.id && !localIds.has(remoteReq.id)) {
+                            mergedRequests.push(remoteReq);
+                        }
+                    });
+                }
+
                 const payloadCatalog = buildLightweightCatalogSnapshot(seriesList);
+                const payloadRequests = buildLightweightRequestsSnapshot(mergedRequests);
+
                 const res = await fetch(SHARED_API_URL, {
                     method: 'PUT',
                     headers: {
@@ -881,6 +941,7 @@
                     },
                     body: JSON.stringify({
                         catalog: payloadCatalog,
+                        requests: payloadRequests,
                         updatedAt: new Date().toISOString()
                     })
                 });
@@ -892,20 +953,60 @@
             }
         }
 
-        async function loadCatalogFromSharedServer() {
+        async function pushNewRequestToSharedServer(newReqObj) {
+            isSyncingSharedStore = true;
             try {
-                const res = await fetch(`${SHARED_API_URL}/latest`, {
-                    cache: 'no-store'
+                const latestRemote = await loadSharedStoreFromServer();
+                const baseCatalog = (latestRemote?.catalog && latestRemote.catalog.length > 0)
+                    ? mergeCatalogWithDefaults(latestRemote.catalog)
+                    : catalog;
+                const baseRequests = Array.isArray(latestRemote?.requests)
+                    ? latestRemote.requests.filter(r => r && r.id !== newReqObj.id)
+                    : episodeRequests.filter(r => r && r.id !== newReqObj.id);
+
+                const combinedRequests = [newReqObj, ...baseRequests];
+                episodeRequests = combinedRequests;
+                safeSetItem(REQUESTS_STORAGE_KEY, JSON.stringify(episodeRequests.slice(0, 50)));
+                updatePendingRequestsBadge();
+
+                const res = await fetch(SHARED_API_URL, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        catalog: buildLightweightCatalogSnapshot(baseCatalog),
+                        requests: buildLightweightRequestsSnapshot(combinedRequests),
+                        updatedAt: new Date().toISOString()
+                    })
                 });
-                if (!res.ok) return null;
-                const data = await res.json();
-                const record = data?.record && typeof data.record === 'object' ? data.record : data;
-                const remoteCatalog = Array.isArray(record?.catalog)
-                    ? record.catalog
-                    : (Array.isArray(record) ? record : null);
-                return Array.isArray(remoteCatalog) && remoteCatalog.length > 0 ? remoteCatalog : null;
+                return res.ok;
             } catch (err) {
-                return null;
+                return false;
+            } finally {
+                isSyncingSharedStore = false;
+            }
+        }
+
+        async function overwriteSharedRequestsAndCatalog(seriesList, requestsList) {
+            isSyncingSharedStore = true;
+            try {
+                const res = await fetch(SHARED_API_URL, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        catalog: buildLightweightCatalogSnapshot(seriesList),
+                        requests: buildLightweightRequestsSnapshot(requestsList),
+                        updatedAt: new Date().toISOString()
+                    })
+                });
+                return res.ok;
+            } catch (err) {
+                return false;
+            } finally {
+                isSyncingSharedStore = false;
             }
         }
 
@@ -1041,7 +1142,7 @@
                 safeSetItem(STORAGE_KEY, JSON.stringify(lite));
                 showToast('נשמר במצב קל כדי לחסוך מקום באחסון המקומי.');
             }
-            syncCatalogToSharedServer(catalog).then((ok) => {
+            overwriteSharedRequestsAndCatalog(catalog, episodeRequests).then((ok) => {
                 if (ok) {
                     showToast('הסדרות והפרקים עודכנו לכולם בשרת המשותף!');
                 }
@@ -1117,11 +1218,36 @@
             }
         }
 
-        function saveRequests() {
+        function saveRequests(syncRemote = true) {
             if (!safeSetItem(REQUESTS_STORAGE_KEY, JSON.stringify(episodeRequests.slice(0, 50)))) {
                 showToast('לא ניתן לשמור את בקשות הפרקים באחסון המקומי.');
             }
             updatePendingRequestsBadge();
+            if (syncRemote) {
+                overwriteSharedRequestsAndCatalog(catalog, episodeRequests).catch(() => {});
+            }
+        }
+
+        async function refreshFromSharedServer(showNotice = false) {
+            const remote = await loadSharedStoreFromServer();
+            if (!remote) return false;
+            if (Array.isArray(remote.catalog) && remote.catalog.length > 0) {
+                catalog = mergeCatalogWithDefaults(remote.catalog);
+                safeSetItem(STORAGE_KEY, JSON.stringify(catalog));
+                renderCatalog();
+            }
+            if (Array.isArray(remote.requests)) {
+                episodeRequests = remote.requests;
+                safeSetItem(REQUESTS_STORAGE_KEY, JSON.stringify(episodeRequests.slice(0, 50)));
+                updatePendingRequestsBadge();
+                if (!moderationModal.classList.contains('hidden')) {
+                    renderModerationRequests();
+                }
+            }
+            if (showNotice) {
+                showToast(`הנתונים רועננו מהשרת (${episodeRequests.length} בקשות ממתינות).`);
+            }
+            return true;
         }
 
         function saveWatchHistory() {
@@ -1883,6 +2009,11 @@
             toggleNewSeriesFields();
             setVideoSourceMode('url');
 
+            const reqInput = document.getElementById('requesterNameInput');
+            if (reqInput && !reqInput.value && (userSession.username || userSession.email)) {
+                reqInput.value = userSession.username || userSession.email;
+            }
+
             if (preselectSeriesId !== 'new') {
                 const s = catalog.find(item => item.id === preselectSeriesId);
                 document.getElementById('episodeNumberInput').value = (s?.episodes?.length || 0) + 1;
@@ -2095,7 +2226,6 @@
                     seriesObj.genre = updatedGenre;
                     if (updatedCover) seriesObj.cover = updatedCover;
                     req.seriesTitle = seriesObj.title;
-                    saveCatalog();
                 }
             }
 
@@ -2109,7 +2239,7 @@
             };
 
             editingRequestId = null;
-            saveRequests();
+            saveRequests(true);
             renderCatalog();
             renderModerationRequests();
             showToast('השינויים בבקשה נשמרו בהצלחה!');
@@ -2144,11 +2274,11 @@
                 editingRequestId = null;
             }
             episodeRequests.splice(idx, 1);
-            saveRequests();
+            saveRequests(false);
             saveCatalog();
             renderCatalog();
             renderModerationRequests();
-            showToast(`פרק ${req.episode.number} אושר ופורסם באתר ונשמר בזיכרון!`);
+            showToast(`פרק ${req.episode.number} אושר ופורסם באתר לכולם!`);
         }
 
         function rejectEpisodeRequest(reqId) {
@@ -2158,7 +2288,7 @@
                 editingRequestId = null;
             }
             episodeRequests.splice(idx, 1);
-            saveRequests();
+            saveRequests(true);
             renderModerationRequests();
             showToast('הבקשה נדחתה והוסרה מהתור.');
         }
@@ -2170,13 +2300,18 @@
         document.getElementById('closeAddModalBtn').addEventListener('click', () => addMediaModal.classList.add('hidden'));
         document.getElementById('cancelAddModalBtn').addEventListener('click', () => addMediaModal.classList.add('hidden'));
 
-        document.getElementById('openModerationBtn').addEventListener('click', () => {
+        document.getElementById('openModerationBtn').addEventListener('click', async () => {
             if (!userSession.isAdmin) {
                 showToast('גישה לבקשות וניהול מיועדת למנהלים המאושרים בלבד.');
                 return;
             }
-            renderModerationRequests();
             moderationModal.classList.remove('hidden');
+            renderModerationRequests();
+            await refreshFromSharedServer(false);
+            renderModerationRequests();
+        });
+        document.getElementById('refreshRequestsBtn')?.addEventListener('click', async () => {
+            await refreshFromSharedServer(true);
         });
         document.getElementById('closeModerationModalBtn').addEventListener('click', () => {
             moderationModal.classList.add('hidden');
@@ -2363,7 +2498,9 @@
         document.getElementById('addMediaForm').addEventListener('submit', async (e) => {
             e.preventDefault();
 
-            const requester = document.getElementById('requesterNameInput').value.trim();
+            const submitBtn = document.getElementById('submitEpisodeReqBtn');
+            const requesterInputVal = document.getElementById('requesterNameInput').value.trim();
+            const requester = requesterInputVal || userSession.username || userSession.email || 'צופה';
             const epNum = parseInt(document.getElementById('episodeNumberInput').value, 10) || 1;
             const epTitle = document.getElementById('episodeTitleInput').value.trim();
             const attachedSubFile = document.getElementById('episodeSubtitleFileInput').files[0];
@@ -2428,8 +2565,8 @@
                 seriesTitle = series?.title || '';
             }
 
-            episodeRequests.unshift({
-                id: 'req_' + Date.now(),
+            const newRequestObj = {
+                id: 'req_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
                 requester,
                 targetSeriesId,
                 seriesTitle,
@@ -2443,16 +2580,32 @@
                     subtitlesEn: attachedEnCues
                 },
                 createdAt: new Date().toISOString()
-            });
+            };
 
-            saveRequests();
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'שולח לשרת...';
+            }
+
+            const sentToServer = await pushNewRequestToSharedServer(newRequestObj);
+
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'שלח בקשה לבדיקה';
+            }
+
             addMediaModal.classList.add('hidden');
             document.getElementById('addMediaForm').reset();
             setVideoSourceMode('url');
             selectedModalVideoName.textContent = 'לחץ לבחור קובץ וידאו מהמחשב (MP4 / WebM / MKV)';
             document.getElementById('selectedModalSubtitleName').textContent = 'צרף קובץ עברית';
             document.getElementById('selectedModalEnSubtitleName').textContent = 'צרף קובץ אנגלית';
-            showToast('הבקשה נשלחה ונשמרה לבדיקה ועריכה לפני פרסום באתר!');
+
+            if (sentToServer) {
+                showToast('הבקשה נשלחה בהצלחה לשרת המשותף ותופיע אצל המנהל!');
+            } else {
+                showToast('הבקשה נשמרה מקומית (בדוק חיבור אינטרנט לסנכרון מלא).');
+            }
         });
 
         document.getElementById('goHomeBtn').addEventListener('click', switchToCatalogView);
@@ -2504,13 +2657,12 @@
         updatePendingRequestsBadge();
         renderCatalog();
 
-        loadCatalogFromSharedServer().then((remoteCatalog) => {
-            if (Array.isArray(remoteCatalog) && remoteCatalog.length > 0) {
-                catalog = mergeCatalogWithDefaults(remoteCatalog);
-                safeSetItem(STORAGE_KEY, JSON.stringify(catalog));
-                renderCatalog();
+        refreshFromSharedServer(false);
+        setInterval(() => {
+            if (editingRequestId === null) {
+                refreshFromSharedServer(false);
             }
-        });
+        }, 20000);
     </script>
 </body>
 </html>
