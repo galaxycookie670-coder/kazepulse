@@ -167,7 +167,6 @@
 </head>
 <body class="min-h-screen flex flex-col selection:bg-purple-600 selection:text-white">
 
-    <!-- סרגל ניווט עליון -->
     <header class="sticky top-0 z-40 backdrop-blur-xl bg-[#080a10]/90 border-b border-slate-800/80">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
             <button id="goHomeBtn" type="button" class="flex items-center gap-3 text-right group focus:outline-none">
@@ -244,7 +243,6 @@
         </div>
     </header>
 
-    <!-- חלונית כניסה עם Google / שם משתמש -->
     <div id="authModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
         <div class="bg-[#111522] border border-slate-700/80 rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-5 my-auto">
             <div class="flex items-center justify-between border-b border-slate-800 pb-3">
@@ -343,7 +341,6 @@
         </div>
     </div>
 
-    <!-- תצוגה 1: קטלוג האנימה, המשך צפייה והיסטוריית פרקים -->
     <main id="catalogView" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
         <section id="heroSection" class="relative rounded-2xl overflow-hidden border border-slate-800/90 bg-slate-900 min-h-[240px] sm:min-h-[290px] flex items-end p-6 sm:p-8 shadow-2xl">
@@ -417,7 +414,6 @@
         <section id="seriesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"></section>
     </main>
 
-    <!-- תצוגה 2: נגן פרק עם שמירת מיקום עצירה, כתוביות ומסך גדול -->
     <section id="playerView" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
 
         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -574,7 +570,7 @@
                         <span class="bg-purple-600/25 text-purple-200 border border-purple-500/40 px-3 py-1 rounded-lg font-black">שרת ראשי HD</span>
                     </div>
                     <div class="text-[11px] text-slate-400">
-                        הגיבוי שומר נתונים בלבד ולא מעתיק אלפי שורות וידאו כבדות למחשב
+                        הגיבוי שומר קישורים ונתונים בלבד ולא מעתיק קבצי וידאו כבדים למחשב
                     </div>
                 </div>
             </div>
@@ -593,7 +589,6 @@
         </div>
     </section>
 
-    <!-- חלונית שליחת בקשה להוספת פרק / סדרה -->
     <div id="addMediaModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
         <div class="bg-[#111522] border border-slate-700/80 rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-5 my-auto">
             <div class="flex items-center justify-between border-b border-slate-800 pb-3">
@@ -603,7 +598,7 @@
                     </div>
                     <div>
                         <h3 class="text-lg font-black text-white">שלח בקשה להוספת פרק</h3>
-                        <p class="text-[11px] text-slate-400">הבקשה נשלחת לבדיקה ועריכה לפני פרסום באתר</p>
+                        <p class="text-[11px] text-slate-400">הבקשה נשמרת בשרת המשותף לבדיקה ואישור</p>
                     </div>
                 </div>
                 <button id="closeAddModalBtn" type="button" class="text-slate-400 hover:text-white w-8 h-8 flex items-center justify-center rounded-lg">
@@ -657,26 +652,10 @@
                     </div>
                 </div>
 
-                <div class="space-y-2.5 bg-slate-900/70 border border-slate-800 p-3.5 rounded-xl">
-                    <div class="flex items-center justify-between gap-2">
-                        <label class="block text-slate-200 font-bold">מקור וידאו הפרק *</label>
-                        <div class="flex items-center gap-1.5 text-[11px]">
-                            <button type="button" id="sourceModeUrlBtn" class="px-2.5 py-1 rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 font-bold">קישור וידאו</button>
-                            <button type="button" id="sourceModeFileBtn" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 font-bold">קובץ מהמחשב</button>
-                        </div>
-                    </div>
-
-                    <div id="urlSourceBox">
-                        <input id="episodeVideoUrlInput" type="url" placeholder="https://example.com/episode1.mp4" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:outline-none focus:border-cyan-400">
-                    </div>
-
-                    <div id="fileSourceBox" class="hidden">
-                        <label class="flex items-center justify-center gap-2 border border-dashed border-purple-500/50 hover:border-purple-400 rounded-xl p-3 cursor-pointer bg-slate-950/70 transition-colors">
-                            <i class="fa-solid fa-film text-purple-400 text-base"></i>
-                            <span id="selectedModalVideoName" class="text-xs text-purple-200 font-bold">לחץ לבחור קובץ וידאו מהמחשב (MP4 / WebM / MKV)</span>
-                            <input id="episodeVideoFileInput" type="file" accept="video/*" class="hidden">
-                        </label>
-                    </div>
+                <div class="space-y-2 bg-slate-900/70 border border-slate-800 p-3.5 rounded-xl">
+                    <label class="block text-slate-200 font-bold">קישור וידאו ציבורי של הפרק *</label>
+                    <input id="episodeVideoUrlInput" type="url" required placeholder="https://example.com/episode1.mp4" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:outline-none focus:border-cyan-400">
+                    <p class="text-[11px] text-slate-400">נשמר כקישור בשרת המשותף כך שכל המשתמשים מכל דפדפן יוכלו לצפות.</p>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -709,7 +688,6 @@
         </div>
     </div>
 
-    <!-- חלונית בדיקה, עריכה ואישור בקשות פרקים -->
     <div id="moderationModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
         <div class="bg-[#111522] border border-slate-700/80 rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl space-y-4 my-auto">
             <div class="flex items-center justify-between border-b border-slate-800 pb-3">
@@ -747,8 +725,13 @@
         const HISTORY_STORAGE_KEY = 'kazepulse_persistent_history_v2';
         const PREFS_STORAGE_KEY = 'kazepulse_persistent_prefs_v2';
         const SESSION_STORAGE_KEY = 'kazepulse_user_session_v1';
-        const SHARED_BIN_ID = '6b0ef387b96ff6614aa9d6dc';
-        const SHARED_API_URL = `https://api.jsonbin.io/v3/b/${SHARED_BIN_ID}`;
+
+        // אם מריצים דרך server.js או מעלים לשרת Node חיצוני, /api/state יפעל אוטומטית.
+        // אם מריצים כקובץ סטטי בלבד בלי שרת Node, אפשר להגדיר כאן כתובת שרת חיצונית.
+        const SERVER_STATE_URL = (window.location.protocol === 'http:' || window.location.protocol === 'https:')
+            ? `${window.location.origin}/api/state`
+            : 'http://localhost:3000/api/state';
+
         const MAIN_SERVER_STREAM = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4';
         const ADMIN_EMAILS = [
             'galaxycookie670@gmail.com',
@@ -836,13 +819,26 @@
             return null;
         }
 
+        function sanitizeVideoLink(url) {
+            const clean = String(url || '').trim();
+            if (!clean || clean.startsWith('blob:') || clean.startsWith('data:')) {
+                return MAIN_SERVER_STREAM;
+            }
+            return clean;
+        }
+
         function mergeCatalogWithDefaults(savedList) {
             if (!Array.isArray(savedList) || !savedList.length) {
                 return JSON.parse(JSON.stringify(DEFAULT_CATALOG));
             }
             const merged = savedList.map(item => ({
                 ...item,
-                episodes: Array.isArray(item.episodes) ? item.episodes.slice() : []
+                episodes: Array.isArray(item.episodes)
+                    ? item.episodes.map(ep => ({
+                        ...ep,
+                        videoUrl: sanitizeVideoLink(ep.videoUrl)
+                    }))
+                    : []
             }));
             for (const defSeries of DEFAULT_CATALOG) {
                 const existing = merged.find(s => s.id === defSeries.id || s.title === defSeries.title);
@@ -865,7 +861,7 @@
                 episodes: (Array.isArray(series.episodes) ? series.episodes : []).map(ep => ({
                     number: ep.number,
                     title: ep.title || '',
-                    videoUrl: ep.videoUrl && !String(ep.videoUrl).startsWith('blob:') ? ep.videoUrl : MAIN_SERVER_STREAM,
+                    videoUrl: sanitizeVideoLink(ep.videoUrl),
                     subtitles: Array.isArray(ep.subtitles) ? ep.subtitles.slice(0, 600) : [],
                     subtitlesEn: Array.isArray(ep.subtitlesEn) ? ep.subtitlesEn.slice(0, 600) : []
                 }))
@@ -882,10 +878,8 @@
                 episode: {
                     number: req.episode?.number || 1,
                     title: req.episode?.title || '',
-                    videoUrl: req.episode?.videoUrl && !String(req.episode.videoUrl).startsWith('blob:')
-                        ? req.episode.videoUrl
-                        : MAIN_SERVER_STREAM,
-                    videoFileName: req.episode?.videoFileName || '',
+                    videoUrl: sanitizeVideoLink(req.episode?.videoUrl),
+                    videoFileName: '',
                     subtitles: Array.isArray(req.episode?.subtitles) ? req.episode.subtitles.slice(0, 600) : [],
                     subtitlesEn: Array.isArray(req.episode?.subtitlesEn) ? req.episode.subtitlesEn.slice(0, 600) : []
                 },
@@ -897,7 +891,7 @@
 
         async function loadSharedStoreFromServer() {
             try {
-                const res = await fetch(`${SHARED_API_URL}/latest`, {
+                const res = await fetch(SERVER_STATE_URL, {
                     cache: 'no-store'
                 });
                 if (!res.ok) return null;
@@ -910,46 +904,6 @@
                 return { catalog: remoteCatalog, requests: remoteRequests };
             } catch (err) {
                 return null;
-            }
-        }
-
-        async function syncAllToSharedServer(seriesList, requestsList) {
-            if (isSyncingSharedStore) {
-                await new Promise(r => setTimeout(r, 400));
-            }
-            isSyncingSharedStore = true;
-            try {
-                // משיכת המצב העדכני מהשרת לפני שמירה כדי שלא לדרוס בקשות של משתמשים אחרים
-                const latestRemote = await loadSharedStoreFromServer();
-                let mergedRequests = Array.isArray(requestsList) ? requestsList.slice() : [];
-                if (latestRemote && Array.isArray(latestRemote.requests)) {
-                    const localIds = new Set(mergedRequests.map(r => r.id));
-                    latestRemote.requests.forEach(remoteReq => {
-                        if (remoteReq && remoteReq.id && !localIds.has(remoteReq.id)) {
-                            mergedRequests.push(remoteReq);
-                        }
-                    });
-                }
-
-                const payloadCatalog = buildLightweightCatalogSnapshot(seriesList);
-                const payloadRequests = buildLightweightRequestsSnapshot(mergedRequests);
-
-                const res = await fetch(SHARED_API_URL, {
-                    method: 'PUT',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        catalog: payloadCatalog,
-                        requests: payloadRequests,
-                        updatedAt: new Date().toISOString()
-                    })
-                });
-                return res.ok;
-            } catch (err) {
-                return false;
-            } finally {
-                isSyncingSharedStore = false;
             }
         }
 
@@ -969,7 +923,7 @@
                 safeSetItem(REQUESTS_STORAGE_KEY, JSON.stringify(episodeRequests.slice(0, 50)));
                 updatePendingRequestsBadge();
 
-                const res = await fetch(SHARED_API_URL, {
+                const res = await fetch(SERVER_STATE_URL, {
                     method: 'PUT',
                     headers: {
                         'Content-Type': 'application/json'
@@ -991,7 +945,7 @@
         async function overwriteSharedRequestsAndCatalog(seriesList, requestsList) {
             isSyncingSharedStore = true;
             try {
-                const res = await fetch(SHARED_API_URL, {
+                const res = await fetch(SERVER_STATE_URL, {
                     method: 'PUT',
                     headers: {
                         'Content-Type': 'application/json'
@@ -1100,7 +1054,6 @@
         let controlsHideTimer = null;
         let toastHideTimer = null;
         let lastHistoryPersistSec = -1;
-        let videoSourceMode = 'url';
         let editingRequestId = null;
 
         const catalogView = document.getElementById('catalogView');
@@ -1144,7 +1097,7 @@
             }
             overwriteSharedRequestsAndCatalog(catalog, episodeRequests).then((ok) => {
                 if (ok) {
-                    showToast('הסדרות והפרקים עודכנו לכולם בשרת המשותף!');
+                    showToast('הסדרות והפרקים עודכנו לכולם בשרת!');
                 }
             });
         }
@@ -1166,13 +1119,7 @@
             const displayName = userSession.username || (userSession.email ? userSession.email.split('@')[0] : '');
 
             if (authLabel) {
-                if (isAdmin) {
-                    authLabel.textContent = displayName || 'פרופיל מנהל';
-                } else if (displayName) {
-                    authLabel.textContent = displayName;
-                } else {
-                    authLabel.textContent = 'התחברות';
-                }
+                authLabel.textContent = displayName || 'התחברות';
             }
 
             const activeAvatar = draftAvatarDataUrl || userSession.avatar || '';
@@ -1706,7 +1653,7 @@
                 updateActiveSubtitleCue(videoPlayer.currentTime || 0);
             };
 
-            videoPlayer.src = ep.videoUrl || MAIN_SERVER_STREAM;
+            videoPlayer.src = sanitizeVideoLink(ep.videoUrl);
             videoPlayer.load();
             videoContainer.classList.remove('controls-hidden');
             document.getElementById('playPauseIcon').className = 'fa-solid fa-play text-base';
@@ -1965,36 +1912,6 @@
         const newSeriesFields = document.getElementById('newSeriesFields');
         const moderationModal = document.getElementById('moderationModal');
         const requestsListContainer = document.getElementById('requestsListContainer');
-        const sourceModeUrlBtn = document.getElementById('sourceModeUrlBtn');
-        const sourceModeFileBtn = document.getElementById('sourceModeFileBtn');
-        const urlSourceBox = document.getElementById('urlSourceBox');
-        const fileSourceBox = document.getElementById('fileSourceBox');
-        const episodeVideoFileInput = document.getElementById('episodeVideoFileInput');
-        const selectedModalVideoName = document.getElementById('selectedModalVideoName');
-
-        function setVideoSourceMode(mode) {
-            videoSourceMode = mode === 'file' ? 'file' : 'url';
-            const isFile = videoSourceMode === 'file';
-            urlSourceBox.classList.toggle('hidden', isFile);
-            fileSourceBox.classList.toggle('hidden', !isFile);
-
-            sourceModeUrlBtn.className = !isFile
-                ? 'px-2.5 py-1 rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 font-bold'
-                : 'px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 font-bold';
-            sourceModeFileBtn.className = isFile
-                ? 'px-2.5 py-1 rounded-lg bg-purple-500/20 text-purple-200 border border-purple-500/40 font-bold'
-                : 'px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 font-bold';
-        }
-
-        sourceModeUrlBtn.addEventListener('click', () => setVideoSourceMode('url'));
-        sourceModeFileBtn.addEventListener('click', () => setVideoSourceMode('file'));
-
-        episodeVideoFileInput.addEventListener('change', (e) => {
-            const vidFile = e.target.files?.[0];
-            selectedModalVideoName.textContent = vidFile
-                ? `קובץ וידאו נבחר: ${vidFile.name}`
-                : 'לחץ לבחור קובץ וידאו מהמחשב (MP4 / WebM / MKV)';
-        });
 
         function openAddModal(preselectSeriesId = 'new') {
             existingSeriesSelect.innerHTML = '<option value="new">+ סדרה חדשה</option>';
@@ -2007,7 +1924,6 @@
 
             existingSeriesSelect.value = preselectSeriesId;
             toggleNewSeriesFields();
-            setVideoSourceMode('url');
 
             const reqInput = document.getElementById('requesterNameInput');
             if (reqInput && !reqInput.value && (userSession.username || userSession.email)) {
@@ -2066,7 +1982,7 @@
                         <div class="space-y-1">
                             <p class="font-bold text-white">${isNewSeries ? `סדרה חדשה: ${seriesTitleVal}` : `סדרה קיימת: ${seriesTitleVal}`}</p>
                             ${req.episode.title ? `<p class="text-xs text-slate-300">כותרת פרק: ${req.episode.title}</p>` : ''}
-                            <p class="text-[11px] text-slate-400 font-mono truncate" dir="ltr">${req.episode.videoFileName ? `File: ${req.episode.videoFileName}` : req.episode.videoUrl}</p>
+                            <p class="text-[11px] text-slate-400 font-mono truncate" dir="ltr">${req.episode.videoUrl}</p>
                         </div>
 
                         ${isEditing ? `
@@ -2190,7 +2106,7 @@
             const updatedCover = (coverInput?.value || '').trim();
             const updatedEpNum = parseInt(epNumInput?.value, 10) || req.episode.number || 1;
             const updatedEpTitle = (epTitleInput?.value || '').trim();
-            const updatedVideoUrl = (videoUrlInput?.value || '').trim() || req.episode.videoUrl;
+            const updatedVideoUrl = sanitizeVideoLink(videoUrlInput?.value || req.episode.videoUrl);
 
             let updatedHeSubs = Array.isArray(req.episode.subtitles) ? req.episode.subtitles : [];
             if (heSubInput?.files?.[0]) {
@@ -2249,6 +2165,10 @@
             const idx = episodeRequests.findIndex(r => r.id === reqId);
             if (idx === -1) return;
             const req = episodeRequests[idx];
+            const cleanEpisode = {
+                ...req.episode,
+                videoUrl: sanitizeVideoLink(req.episode.videoUrl)
+            };
 
             let targetSeriesId = req.targetSeriesId;
             if (targetSeriesId === 'new') {
@@ -2259,13 +2179,13 @@
                     genre: req.newSeries.genre,
                     cover: req.newSeries.cover,
                     description: `סדרה מאושרת • ${req.newSeries.title}`,
-                    episodes: [req.episode]
+                    episodes: [cleanEpisode]
                 });
             } else {
                 const series = catalog.find(s => s.id === targetSeriesId);
                 if (series) {
-                    series.episodes = series.episodes.filter(ep => ep.number !== req.episode.number);
-                    series.episodes.push(req.episode);
+                    series.episodes = series.episodes.filter(ep => ep.number !== cleanEpisode.number);
+                    series.episodes.push(cleanEpisode);
                     series.episodes.sort((a, b) => a.number - b.number);
                 }
             }
@@ -2278,7 +2198,7 @@
             saveCatalog();
             renderCatalog();
             renderModerationRequests();
-            showToast(`פרק ${req.episode.number} אושר ופורסם באתר לכולם!`);
+            showToast(`פרק ${cleanEpisode.number} אושר ופורסם באתר לכולם!`);
         }
 
         function rejectEpisodeRequest(reqId) {
@@ -2505,25 +2425,11 @@
             const epTitle = document.getElementById('episodeTitleInput').value.trim();
             const attachedSubFile = document.getElementById('episodeSubtitleFileInput').files[0];
             const attachedEnSubFile = document.getElementById('episodeEnSubtitleFileInput').files[0];
-            const attachedVideoFile = episodeVideoFileInput.files[0];
             const rawVideoUrl = document.getElementById('episodeVideoUrlInput').value.trim();
 
-            let videoUrl = '';
-            let videoFileName = '';
-
-            if (videoSourceMode === 'file') {
-                if (!attachedVideoFile) {
-                    showToast('בחר קובץ וידאו מהמחשב או עבור לקישור וידאו.');
-                    return;
-                }
-                videoUrl = URL.createObjectURL(attachedVideoFile);
-                videoFileName = attachedVideoFile.name;
-            } else {
-                if (!rawVideoUrl) {
-                    showToast('הזן קישור ישיר לקובץ וידאו או בחר קובץ מהמחשב.');
-                    return;
-                }
-                videoUrl = rawVideoUrl;
+            if (!rawVideoUrl || rawVideoUrl.startsWith('blob:') || rawVideoUrl.startsWith('data:')) {
+                showToast('הזן קישור וידאו ציבורי תקין (https://...).');
+                return;
             }
 
             let attachedCues = [];
@@ -2574,8 +2480,8 @@
                 episode: {
                     number: epNum,
                     title: epTitle,
-                    videoUrl,
-                    videoFileName,
+                    videoUrl: rawVideoUrl,
+                    videoFileName: '',
                     subtitles: attachedCues,
                     subtitlesEn: attachedEnCues
                 },
@@ -2596,15 +2502,13 @@
 
             addMediaModal.classList.add('hidden');
             document.getElementById('addMediaForm').reset();
-            setVideoSourceMode('url');
-            selectedModalVideoName.textContent = 'לחץ לבחור קובץ וידאו מהמחשב (MP4 / WebM / MKV)';
             document.getElementById('selectedModalSubtitleName').textContent = 'צרף קובץ עברית';
             document.getElementById('selectedModalEnSubtitleName').textContent = 'צרף קובץ אנגלית';
 
             if (sentToServer) {
                 showToast('הבקשה נשלחה בהצלחה לשרת המשותף ותופיע אצל המנהל!');
             } else {
-                showToast('הבקשה נשמרה מקומית (בדוק חיבור אינטרנט לסנכרון מלא).');
+                showToast('הבקשה נשמרה מקומית (בדוק שהשרת פועל לסנכרון מלא).');
             }
         });
 

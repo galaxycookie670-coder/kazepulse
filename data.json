@@ -1,0 +1,22 @@
+{
+  "catalog": [
+    {
+      "id": "jujutsu-kaisen",
+      "title": "ג'וג'וטסו קאיסן",
+      "genre": "אקשן",
+      "cover": "https://cdn.myanimelist.net/images/anime/1171/109222l.jpg",
+      "description": "סדרה אקשן ועל-טבעי על עולם הקללות והשליחים הנלחמים בהן.",
+      "episodes": [
+        {
+          "number": 1,
+          "title": "ריומן סוקונה",
+          "videoUrl": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4",
+          "subtitles": [],
+          "subtitlesEn": []
+        }
+      ]
+    }
+  ],
+  "requests": [],
+  "updatedAt": "2026-12-02T16:24:35.166Z"
+}
