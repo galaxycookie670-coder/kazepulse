@@ -3,6 +3,9 @@
 "version": "1.0.0",
 "description": "Backend server for KazePulse anime streaming platform",
 "main": "server.js",
+"engines": {
+"node": ">=18"
+},
 "scripts": {
 "start": "node server.js"
 },
@@ -11,3 +14,4 @@
 "express": "^4.21.2"
 }
 }
+
