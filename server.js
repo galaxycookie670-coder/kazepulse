@@ -2,15 +2,26 @@ const express = require('express');
 const cors = require('cors');
 const fs = require('fs');
 const path = require('path');
+const multer = require('multer');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
 const ROOT_DIR = __dirname;
 const DATA_FILE = path.join(ROOT_DIR, 'data.json');
+const UPLOADS_DIR = path.join(ROOT_DIR, 'uploads');
+
+if (!fs.existsSync(UPLOADS_DIR)) {
+  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+}
 
 const MAIN_SERVER_STREAM =
   'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4';
+
+const ADMIN_EMAILS = [
+  'galaxycookie670@gmail.com',
+  'yinonkoren007@gmail.com'
+];
 
 const DEFAULT_STORE = {
   catalog: [
@@ -26,11 +37,34 @@ const DEFAULT_STORE = {
     }
   ],
   requests: [],
+  users: [],
   updatedAt: new Date().toISOString()
 };
 
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, UPLOADS_DIR);
+  },
+  filename: (req, file, cb) => {
+    const extFromName = path.extname(String(file.originalname || '')).toLowerCase();
+    const safeExt = ['.mp4', '.mkv', '.webm', '.mov', '.avi'].includes(extFromName)
+      ? extFromName
+      : '.mp4';
+    const storedName = `ep_${Date.now()}_${Math.floor(Math.random() * 10000)}${safeExt}`;
+    cb(null, storedName);
+  }
+});
+
+const upload = multer({
+  storage,
+  limits: {
+    fileSize: 2 * 1024 * 1024 * 1024 // עד 2GB לקובץ וידאו
+  }
+});
+
 app.use(cors());
-app.use(express.json({ limit: '5mb' }));
+app.use(express.json({ limit: '50mb' }));
+app.use('/uploads', express.static(UPLOADS_DIR));
 
 function findHtmlEntry() {
   const candidates = ['kazepulse_2.html', 'kazepulse.html', 'index.html'];
@@ -45,17 +79,18 @@ function readStore() {
   try {
     if (!fs.existsSync(DATA_FILE)) {
       fs.writeFileSync(DATA_FILE, JSON.stringify(DEFAULT_STORE, null, 2), 'utf8');
-      return structuredClone(DEFAULT_STORE);
+      return JSON.parse(JSON.stringify(DEFAULT_STORE));
     }
     const parsed = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
     return {
-      catalog: Array.isArray(parsed?.catalog) ? parsed.catalog : structuredClone(DEFAULT_STORE.catalog),
+      catalog: Array.isArray(parsed?.catalog) ? parsed.catalog : JSON.parse(JSON.stringify(DEFAULT_STORE.catalog)),
       requests: Array.isArray(parsed?.requests) ? parsed.requests : [],
+      users: Array.isArray(parsed?.users) ? parsed.users : [],
       updatedAt: parsed?.updatedAt || new Date().toISOString()
     };
   } catch (err) {
     console.error('Failed reading data.json:', err);
-    return structuredClone(DEFAULT_STORE);
+    return JSON.parse(JSON.stringify(DEFAULT_STORE));
   }
 }
 
@@ -67,47 +102,42 @@ function writeStore(store) {
 app.get('/', (req, res) => {
   const htmlPath = findHtmlEntry();
   if (!htmlPath) {
-    return res.status(404).send('קובץ ה-HTML לא נמצא בתיקיית kaze_pulse');
+    return res.status(404).send('קובץ ה-HTML לא נמצא');
   }
   res.sendFile(htmlPath);
 });
 
 app.get('/api/state', (req, res) => {
-  res.json(readStore());
+  const store = readStore();
+  const safeUsers = (store.users || []).map(u => ({
+    username: u.username,
+    email: u.email || '',
+    avatar: u.avatar || '',
+    emailVerified: Boolean(u.emailVerified),
+    isAdmin: Boolean(u.isAdmin)
+  }));
+  res.json({ ...store, users: safeUsers });
 });
 
-// סנכרון מלא של קטלוג ובקשות (מיזוג בקשות כדי שלא יימחקו בקשות חדשות)
+// שמירת מצב מלא (ללא החזרה כפויה של בקשות שאושרו/נדחו)
 app.put('/api/state', (req, res) => {
-  const incomingCatalog = Array.isArray(req.body?.catalog) ? req.body.catalog : null;
-  const incomingRequests = Array.isArray(req.body?.requests) ? req.body.requests : null;
-
   const current = readStore();
-  const nextCatalog = incomingCatalog && incomingCatalog.length > 0 ? incomingCatalog : current.catalog;
-
-  let nextRequests = current.requests;
-  if (incomingRequests) {
-    const mapById = new Map();
-    for (const r of incomingRequests) {
-      if (r && r.id) mapById.set(r.id, r);
-    }
-    for (const r of current.requests) {
-      if (r && r.id && !mapById.has(r.id)) {
-        mapById.set(r.id, r);
-      }
-    }
-    nextRequests = Array.from(mapById.values()).slice(0, 50);
-  }
+  const hasCatalog = Array.isArray(req.body?.catalog);
+  const hasRequests = Array.isArray(req.body?.requests);
+  const hasUsers = Array.isArray(req.body?.users);
 
   const nextStore = {
-    catalog: nextCatalog,
-    requests: nextRequests,
+    catalog: hasCatalog && req.body.catalog.length > 0 ? req.body.catalog : current.catalog,
+    requests: hasRequests ? req.body.requests.slice(0, 100) : current.requests,
+    users: hasUsers ? req.body.users : current.users,
     updatedAt: new Date().toISOString()
   };
+
   writeStore(nextStore);
-  res.json({ ok: true, ...nextStore });
+  res.json({ ok: true, updatedAt: nextStore.updatedAt });
 });
 
-// שליחת בקשת פרק חדשה מכל דפדפן
+// יצירת בקשת פרק חדשה ישירות לשרת
 app.post('/api/requests', (req, res) => {
   const body = req.body || {};
   const seriesTitle = String(body.seriesTitle || body.newSeries?.title || '').trim();
@@ -117,7 +147,7 @@ app.post('/api/requests', (req, res) => {
     return res.status(400).json({ error: 'חסרים פרטי סדרה' });
   }
   if (!videoUrl || videoUrl.startsWith('blob:')) {
-    return res.status(400).json({ error: 'יש להזין קישור וידאו תקין (לא קישור blob מקומי)' });
+    return res.status(400).json({ error: 'יש להזין קישור או קובץ וידאו תקין מהשרת' });
   }
 
   const store = readStore();
@@ -131,66 +161,116 @@ app.post('/api/requests', (req, res) => {
       number: Number(body.episode?.number) || 1,
       title: String(body.episode?.title || '').trim(),
       videoUrl,
-      videoFileName: '',
+      videoFileName: String(body.episode?.videoFileName || '').trim(),
       subtitles: Array.isArray(body.episode?.subtitles) ? body.episode.subtitles.slice(0, 600) : [],
       subtitlesEn: Array.isArray(body.episode?.subtitlesEn) ? body.episode.subtitlesEn.slice(0, 600) : []
     },
     createdAt: new Date().toISOString()
   };
 
-  store.requests = [requestItem, ...store.requests.filter(r => r.id !== requestItem.id)].slice(0, 50);
+  store.requests = [requestItem, ...store.requests.filter(r => r.id !== requestItem.id)].slice(0, 100);
   writeStore(store);
 
-  res.status(201).json({ ok: true, request: requestItem, state: store });
+  res.status(201).json({ ok: true, request: requestItem });
 });
 
-// פרסום ישיר של פרק / סדרה לשרת
-app.post('/api/episodes', (req, res) => {
-  const { targetSeriesId, newSeries, episode } = req.body || {};
-  const epNum = Number(episode?.number) || 1;
-  const videoUrl = String(episode?.videoUrl || '').trim();
+// העלאת קובץ וידאו מהמחשב לתיקיית uploads (תומך ב-FormData וב-Base64)
+app.post('/api/upload', upload.single('video'), (req, res) => {
+  try {
+    if (req.file) {
+      return res.status(201).json({
+        ok: true,
+        videoUrl: `/uploads/${req.file.filename}`,
+        fileName: req.file.filename
+      });
+    }
 
-  if (!videoUrl || videoUrl.startsWith('blob:')) {
-    return res.status(400).json({ error: 'יש לספק קישור וידאו ציבורי תקין' });
+    const { fileName, base64Data } = req.body || {};
+    if (!base64Data || typeof base64Data !== 'string') {
+      return res.status(400).json({ error: 'לא התקבל קובץ וידאו' });
+    }
+
+    const base64Clean = base64Data.includes(',') ? base64Data.split(',')[1] : base64Data;
+    const buffer = Buffer.from(base64Clean, 'base64');
+    if (!buffer.length) {
+      return res.status(400).json({ error: 'קובץ הווידאו ריק' });
+    }
+
+    const extFromName = path.extname(String(fileName || '')).toLowerCase();
+    const safeExt = ['.mp4', '.mkv', '.webm', '.mov', '.avi'].includes(extFromName) ? extFromName : '.mp4';
+    const storedName = `ep_${Date.now()}_${Math.floor(Math.random() * 10000)}${safeExt}`;
+    const targetPath = path.join(UPLOADS_DIR, storedName);
+
+    fs.writeFileSync(targetPath, buffer);
+    res.status(201).json({
+      ok: true,
+      videoUrl: `/uploads/${storedName}`,
+      fileName: storedName
+    });
+  } catch (err) {
+    console.error('Upload error:', err);
+    res.status(500).json({ error: 'שגיאה בשמירת קובץ הווידאו בשרת' });
+  }
+});
+
+// שמירה / התחברות של משתמש עם שם משתמש וסיסמה ב-data.json
+app.post('/api/auth', (req, res) => {
+  const username = String(req.body?.username || '').trim();
+  const password = String(req.body?.password || '').trim();
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  const avatar = String(req.body?.avatar || '').trim();
+  const emailVerified = Boolean(req.body?.emailVerified);
+
+  if (!username) {
+    return res.status(400).json({ error: 'יש להזין שם משתמש' });
+  }
+  if (!password) {
+    return res.status(400).json({ error: 'יש להזין סיסמה' });
   }
 
   const store = readStore();
-  const cleanEp = {
-    number: epNum,
-    title: String(episode?.title || `פרק ${epNum}`).trim(),
-    videoUrl,
-    subtitles: Array.isArray(episode?.subtitles) ? episode.subtitles.slice(0, 600) : [],
-    subtitlesEn: Array.isArray(episode?.subtitlesEn) ? episode.subtitlesEn.slice(0, 600) : []
+  const existingIdx = store.users.findIndex(
+    u => u.username.toLowerCase() === username.toLowerCase() || (email && u.email === email)
+  );
+
+  const isAdmin = ADMIN_EMAILS.includes(email);
+  const userRecord = {
+    username,
+    password,
+    email,
+    avatar,
+    emailVerified,
+    isAdmin,
+    updatedAt: new Date().toISOString()
   };
 
-  if (targetSeriesId && targetSeriesId !== 'new') {
-    const existing = store.catalog.find(s => s.id === targetSeriesId);
-    if (existing) {
-      existing.episodes = Array.isArray(existing.episodes)
-        ? existing.episodes.filter(e => Number(e.number) !== epNum)
-        : [];
-      existing.episodes.push(cleanEp);
-      existing.episodes.sort((a, b) => Number(a.number) - Number(b.number));
+  if (existingIdx !== -1) {
+    const existing = store.users[existingIdx];
+    if (existing.password && existing.password !== password) {
+      return res.status(401).json({ error: 'הסיסמה אינה תואמת למשתמש השמור' });
     }
+    store.users[existingIdx] = {
+      ...existing,
+      ...userRecord,
+      avatar: avatar || existing.avatar || '',
+      email: email || existing.email || ''
+    };
   } else {
-    const title = String(newSeries?.title || 'סדרה חדשה').trim();
-    const genre = String(newSeries?.genre || 'אקשן').trim();
-    const cover =
-      String(newSeries?.cover || '').trim() ||
-      `https://placehold.co/400x600/111522/06b6d4?text=${encodeURIComponent(title)}`;
-
-    store.catalog.unshift({
-      id: `series_${Date.now()}`,
-      title,
-      genre,
-      cover,
-      description: `סדרה בשרת KazePulse • ${title}`,
-      episodes: [cleanEp]
-    });
+    store.users.push(userRecord);
   }
 
   writeStore(store);
-  res.status(201).json({ ok: true, state: store });
+  const savedUser = store.users[existingIdx !== -1 ? existingIdx : store.users.length - 1];
+  res.json({
+    ok: true,
+    user: {
+      username: savedUser.username,
+      email: savedUser.email || '',
+      avatar: savedUser.avatar || '',
+      emailVerified: Boolean(savedUser.emailVerified),
+      isAdmin: Boolean(savedUser.isAdmin)
+    }
+  });
 });
 
 app.listen(PORT, () => {

@@ -423,6 +423,10 @@
             </button>
 
             <div class="flex items-center gap-2">
+                <button id="largeScreenBtn" type="button" class="flex items-center gap-1.5 text-xs font-bold bg-slate-900 hover:bg-slate-800 text-cyan-300 border border-slate-800 px-3 py-2 rounded-xl transition-colors">
+                    <i class="fa-solid fa-up-right-and-down-left-from-center"></i>
+                    <span>מסך גדול</span>
+                </button>
                 <button id="playerAddEpBtn" type="button" class="flex items-center gap-1.5 text-xs font-bold bg-purple-600/20 hover:bg-purple-600/30 text-purple-300 border border-purple-500/30 px-3 py-2 rounded-xl transition-colors">
                     <i class="fa-solid fa-paper-plane"></i>
                     <span>שלח בקשת פרק לסדרה זו</span>
@@ -555,35 +559,17 @@
                         <h2 id="nowPlayingTitle" class="text-xl sm:text-2xl font-black text-white">שם הסדרה - פרק 1</h2>
                         <p id="nowPlayingDesc" class="text-xs sm:text-sm text-slate-400 max-w-2xl">תיאור הסדרה...</p>
                     </div>
-                    <div class="flex items-center gap-2">
-                        <button id="largeScreenBtn" type="button" class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-cyan-300 transition-colors">
-                            <i class="fa-solid fa-up-right-and-down-left-from-center"></i>
-                            <span>מסך גדול</span>
-                        </button>
-                    </div>
-                </div>
-
-                <div class="bg-[#111522] border border-slate-800/90 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
-                    <div class="flex items-center gap-2 text-slate-300 font-bold">
-                        <i class="fa-solid fa-server text-cyan-400"></i>
-                        <span>שרת צפייה:</span>
-                        <span class="bg-purple-600/25 text-purple-200 border border-purple-500/40 px-3 py-1 rounded-lg font-black">שרת ראשי HD</span>
-                    </div>
                     <div class="text-[11px] text-slate-400">
-                        הגיבוי שומר קישורים ונתונים בלבד ולא מעתיק קבצי וידאו כבדים למחשב
+                        תומך בקובץ וידאו וקובץ תמונה ישירות מהמחשב (אופציונלי גם קישור)
                     </div>
                 </div>
             </div>
 
             <aside class="lg:col-span-4 bg-[#111522] border border-slate-800/90 rounded-2xl p-4 space-y-3">
-                <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-                    <h3 class="font-bold text-sm sm:text-base text-white flex items-center gap-2">
-                        <i class="fa-solid fa-layer-group text-purple-400"></i>
-                        <span>רשימת פרקים</span>
-                    </h3>
-                    <span id="sidebarEpCount" class="text-xs text-slate-400">0 פרקים</span>
+                <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+                    <h3 class="text-sm font-black text-white">רשימת פרקים</h3>
+                    <span id="sidebarEpCount" class="text-xs text-slate-400">פרק 1</span>
                 </div>
-
                 <div id="playerEpisodesList" class="space-y-2 max-h-[460px] overflow-y-auto pl-1"></div>
             </aside>
         </div>
@@ -598,7 +584,7 @@
                     </div>
                     <div>
                         <h3 class="text-lg font-black text-white">שלח בקשה להוספת פרק</h3>
-                        <p class="text-[11px] text-slate-400">הבקשה נשמרת בשרת המשותף לבדיקה ואישור</p>
+                        <p class="text-[11px] text-slate-400">הבקשה נשמרת לתיבת הבקשות ולשרת המשותף לבדיקה ואישור</p>
                     </div>
                 </div>
                 <button id="closeAddModalBtn" type="button" class="text-slate-400 hover:text-white w-8 h-8 flex items-center justify-center rounded-lg">
@@ -635,8 +621,13 @@
                             </select>
                         </div>
                         <div>
-                            <label class="block text-slate-300 font-medium mb-1">קישור לתמונת כריכה</label>
-                            <input id="newSeriesCover" type="url" placeholder="https://..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white">
+                            <label class="block text-slate-300 font-medium mb-1">תמונת כריכה (קובץ)</label>
+                            <label class="flex items-center justify-center gap-2 border border-dashed border-cyan-500/50 hover:border-cyan-400 rounded-xl p-2 cursor-pointer bg-slate-950/80 transition-colors">
+                                <i class="fa-solid fa-image text-cyan-400 text-sm"></i>
+                                <span id="selectedCoverFileName" class="text-[11px] text-cyan-200 font-bold truncate">בחר קובץ תמונה</span>
+                                <input id="newSeriesCoverFile" type="file" accept="image/*" class="hidden">
+                            </label>
+                            <input id="newSeriesCover" type="url" placeholder="או קישור לתמונה (אופציונלי)" class="mt-1.5 w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1 text-[11px] text-slate-300">
                         </div>
                     </div>
                 </div>
@@ -653,9 +644,14 @@
                 </div>
 
                 <div class="space-y-2 bg-slate-900/70 border border-slate-800 p-3.5 rounded-xl">
-                    <label class="block text-slate-200 font-bold">קישור וידאו ציבורי של הפרק *</label>
-                    <input id="episodeVideoUrlInput" type="url" required placeholder="https://example.com/episode1.mp4" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:outline-none focus:border-cyan-400">
-                    <p class="text-[11px] text-slate-400">נשמר כקישור בשרת המשותף כך שכל המשתמשים מכל דפדפן יוכלו לצפות.</p>
+                    <label class="block text-slate-200 font-bold">קובץ וידאו של הפרק (מהמחשב) *</label>
+                    <label class="flex items-center justify-center gap-2.5 border border-dashed border-purple-500/60 hover:border-purple-400 rounded-xl p-3 cursor-pointer bg-slate-950/80 transition-colors">
+                        <i class="fa-solid fa-film text-purple-400 text-base"></i>
+                        <span id="selectedVideoFileName" class="text-xs text-purple-200 font-bold truncate">בחר קובץ וידאו (MP4 / WebM / MKV)</span>
+                        <input id="episodeVideoFileInput" type="file" accept="video/*,.mp4,.webm,.mkv,.mov" class="hidden">
+                    </label>
+                    <input id="episodeVideoUrlInput" type="url" placeholder="או הדבק קישור וידאו ציבורי (אופציונלי אם בחרת קובץ)" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-300 focus:outline-none focus:border-cyan-400">
+                    <p class="text-[11px] text-slate-400">בחירת קובץ וידאו ותמונה מהמחשב מאפשרת הפעלה מיידית והצגת הכריכה בדפדפן הנוכחי.</p>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -697,11 +693,11 @@
                     </div>
                     <div>
                         <h3 class="text-lg font-black text-white">בקשות פרקים לבדיקה, עריכה ואישור</h3>
-                        <p class="text-[11px] text-slate-400">ערוך או השלם כתוביות באנגלית, תמונת כריכה ופרטי פרק ואז אשר לפרסום</p>
+                        <p class="text-[11px] text-slate-400">ערוך או השלם כתוביות באנגלית, קבצי וידאו ותמונה ופרטי פרק ואז אשר לפרסום</p>
                     </div>
                 </div>
                 <div class="flex items-center gap-1.5">
-                    <button id="refreshRequestsBtn" type="button" title="רענן בקשות מהשרת" class="text-cyan-300 hover:text-white bg-slate-900 border border-slate-700 px-2.5 py-1.5 rounded-lg text-xs font-bold">
+                    <button id="refreshRequestsBtn" type="button" title="רענן בקשות" class="text-cyan-300 hover:text-white bg-slate-900 border border-slate-700 px-2.5 py-1.5 rounded-lg text-xs font-bold">
                         <i class="fa-solid fa-rotate ml-1"></i>רענן
                     </button>
                     <button id="closeModerationModalBtn" type="button" class="text-slate-400 hover:text-white w-8 h-8 flex items-center justify-center rounded-lg">
@@ -726,11 +722,10 @@
         const PREFS_STORAGE_KEY = 'kazepulse_persistent_prefs_v2';
         const SESSION_STORAGE_KEY = 'kazepulse_user_session_v1';
 
-        // אם מריצים דרך server.js או מעלים לשרת Node חיצוני, /api/state יפעל אוטומטית.
-        // אם מריצים כקובץ סטטי בלבד בלי שרת Node, אפשר להגדיר כאן כתובת שרת חיצונית.
+        const IS_STATIC_PREVIEW = window.location.protocol === 'blob:' || window.location.protocol === 'file:';
         const SERVER_STATE_URL = (window.location.protocol === 'http:' || window.location.protocol === 'https:')
             ? `${window.location.origin}/api/state`
-            : 'http://localhost:3000/api/state';
+            : '';
 
         const MAIN_SERVER_STREAM = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4';
         const ADMIN_EMAILS = [
@@ -742,6 +737,14 @@
             requests: ['kazepulse_persistent_requests_v1', 'anistream_episode_requests_v1'],
             history: ['kazepulse_persistent_history_v1', 'anistream_watch_history_v1']
         };
+
+        const localMediaObjectUrls = new Map();
+        const localMediaDataUrls = new Map();
+
+        let modalSelectedCoverFile = null;
+        let modalSelectedCoverDataUrl = '';
+        let modalSelectedVideoFile = null;
+
         const DEFAULT_CATALOG = [
             {
                 id: 'jujutsu-kaisen',
@@ -802,6 +805,36 @@
             }
         }
 
+        function normalizeEmail(email) {
+            return String(email || '').trim().toLowerCase();
+        }
+
+        function isAdminEmail(email) {
+            return ADMIN_EMAILS.includes(normalizeEmail(email));
+        }
+
+        function loadSavedSession() {
+            const raw = safeGetItem(SESSION_STORAGE_KEY);
+            if (!raw) {
+                return { username: '', email: '', avatar: '', emailVerified: false, isAdmin: false };
+            }
+            try {
+                const parsed = JSON.parse(raw);
+                const email = normalizeEmail(parsed?.email);
+                const username = String(parsed?.username || '').trim() || (email ? email.split('@')[0] : '');
+                const avatar = String(parsed?.avatar || '').trim();
+                return {
+                    username,
+                    email,
+                    avatar,
+                    emailVerified: Boolean(parsed?.emailVerified),
+                    isAdmin: Boolean(parsed?.isAdmin) || isAdminEmail(email)
+                };
+            } catch (err) {
+                return { username: '', email: '', avatar: '', emailVerified: false, isAdmin: false };
+            }
+        }
+
         function readArrayFromStorage(primaryKey, legacyKeys = []) {
             const keysToCheck = [primaryKey, ...legacyKeys];
             for (const key of keysToCheck) {
@@ -821,10 +854,64 @@
 
         function sanitizeVideoLink(url) {
             const clean = String(url || '').trim();
-            if (!clean || clean.startsWith('blob:') || clean.startsWith('data:')) {
+            if (!clean) {
                 return MAIN_SERVER_STREAM;
             }
             return clean;
+        }
+
+        function resolvePlayableMediaUrl(mediaId, fallbackUrl) {
+            if (mediaId && localMediaObjectUrls.has(mediaId)) {
+                return localMediaObjectUrls.get(mediaId);
+            }
+            if (mediaId && localMediaDataUrls.has(mediaId)) {
+                return localMediaDataUrls.get(mediaId);
+            }
+            const clean = String(fallbackUrl || '').trim();
+            if (clean.startsWith('blob:') || clean.startsWith('data:')) {
+                return MAIN_SERVER_STREAM;
+            }
+            return clean || MAIN_SERVER_STREAM;
+        }
+
+        function resolveCoverImageSrc(series) {
+            const mediaId = series?.coverMediaId || '';
+            if (mediaId && localMediaDataUrls.has(mediaId)) {
+                return localMediaDataUrls.get(mediaId);
+            }
+            if (mediaId && localMediaObjectUrls.has(mediaId)) {
+                return localMediaObjectUrls.get(mediaId);
+            }
+            const cover = String(series?.cover || '').trim();
+            if (cover && !cover.startsWith('blob:')) {
+                return cover;
+            }
+            return 'https://placehold.co/400x600/111522/8b5cf6?text=' + encodeURIComponent(series?.title || 'Anime');
+        }
+
+        function registerLocalFileMedia(file, kind) {
+            if (!file) return { mediaId: '', objectUrl: '', isInlineData: false };
+            const mediaId = `${kind}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+            let objectUrl = '';
+            try {
+                objectUrl = URL.createObjectURL(file);
+                localMediaObjectUrls.set(mediaId, objectUrl);
+            } catch (err) {
+                objectUrl = '';
+            }
+            const shouldInlineData = kind === 'cover' && file.size <= 900 * 1024;
+            if (shouldInlineData) {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    if (typeof reader.result === 'string' && reader.result.startsWith('data:')) {
+                        localMediaDataUrls.set(mediaId, reader.result);
+                        renderCatalog();
+                        renderHeroBanner();
+                    }
+                };
+                reader.readAsDataURL(file);
+            }
+            return { mediaId, objectUrl, isInlineData: shouldInlineData };
         }
 
         function mergeCatalogWithDefaults(savedList) {
@@ -851,256 +938,223 @@
             return merged;
         }
 
+        function loadInitialCatalog() {
+            const saved = readArrayFromStorage(STORAGE_KEY, LEGACY_KEYS.catalog);
+            const merged = mergeCatalogWithDefaults(saved);
+            safeSetItem(STORAGE_KEY, JSON.stringify(merged));
+            return merged;
+        }
+
+        function loadInitialRequests() {
+            const saved = readArrayFromStorage(REQUESTS_STORAGE_KEY, LEGACY_KEYS.requests);
+            return Array.isArray(saved) ? saved : [];
+        }
+
+        function loadInitialWatchHistory() {
+            const saved = readArrayFromStorage(HISTORY_STORAGE_KEY, LEGACY_KEYS.history);
+            return Array.isArray(saved) ? saved : [];
+        }
+
+        function loadInitialPlayerPrefs() {
+            const raw = safeGetItem(PREFS_STORAGE_KEY);
+            if (!raw) {
+                return { ccEnabled: true, subtitleLanguage: 'he', fontSize: 'text-base sm:text-xl md:text-2xl', opacity: 0 };
+            }
+            try {
+                const parsed = JSON.parse(raw);
+                return {
+                    ccEnabled: parsed?.ccEnabled !== undefined ? Boolean(parsed.ccEnabled) : true,
+                    subtitleLanguage: ['he', 'en', 'both'].includes(parsed?.subtitleLanguage) ? parsed.subtitleLanguage : 'he',
+                    fontSize: parsed?.fontSize || 'text-base sm:text-xl md:text-2xl',
+                    opacity: parsed?.opacity !== undefined ? Number(parsed.opacity) : 0
+                };
+            } catch (err) {
+                return { ccEnabled: true, subtitleLanguage: 'he', fontSize: 'text-base sm:text-xl md:text-2xl', opacity: 0 };
+            }
+        }
+
         function buildLightweightCatalogSnapshot(seriesList) {
-            return (Array.isArray(seriesList) ? seriesList : []).map(series => ({
-                id: series.id,
-                title: series.title,
-                genre: series.genre || 'אקשן',
-                cover: series.cover || '',
-                description: series.description || '',
-                episodes: (Array.isArray(series.episodes) ? series.episodes : []).map(ep => ({
-                    number: ep.number,
-                    title: ep.title || '',
-                    videoUrl: sanitizeVideoLink(ep.videoUrl),
-                    subtitles: Array.isArray(ep.subtitles) ? ep.subtitles.slice(0, 600) : [],
-                    subtitlesEn: Array.isArray(ep.subtitlesEn) ? ep.subtitlesEn.slice(0, 600) : []
-                }))
-            }));
+            return (Array.isArray(seriesList) ? seriesList : []).map(series => {
+                const safeCover = (series.cover && !String(series.cover).startsWith('blob:') && !String(series.cover).startsWith('data:'))
+                    ? series.cover
+                    : '';
+                return {
+                    id: series.id,
+                    title: series.title,
+                    genre: series.genre || 'אקשן',
+                    cover: safeCover,
+                    coverMediaId: series.coverMediaId || '',
+                    description: series.description || '',
+                    episodes: (Array.isArray(series.episodes) ? series.episodes : []).map(ep => {
+                        const safeEpUrl = (ep.videoUrl && !String(ep.videoUrl).startsWith('blob:') && !String(ep.videoUrl).startsWith('data:'))
+                            ? ep.videoUrl
+                            : MAIN_SERVER_STREAM;
+                        return {
+                            number: ep.number,
+                            title: ep.title || '',
+                            videoUrl: safeEpUrl,
+                            videoMediaId: ep.videoMediaId || '',
+                            videoFileName: ep.videoFileName || '',
+                            subtitles: Array.isArray(ep.subtitles) ? ep.subtitles.slice(0, 600) : [],
+                            subtitlesEn: Array.isArray(ep.subtitlesEn) ? ep.subtitlesEn.slice(0, 600) : []
+                        };
+                    })
+                };
+            });
         }
 
         function buildLightweightRequestsSnapshot(reqList) {
-            return (Array.isArray(reqList) ? reqList : []).slice(0, 50).map(req => ({
-                id: req.id,
-                requester: req.requester || '',
-                targetSeriesId: req.targetSeriesId || 'new',
-                seriesTitle: req.seriesTitle || '',
-                newSeries: req.newSeries || null,
-                episode: {
-                    number: req.episode?.number || 1,
-                    title: req.episode?.title || '',
-                    videoUrl: sanitizeVideoLink(req.episode?.videoUrl),
-                    videoFileName: '',
-                    subtitles: Array.isArray(req.episode?.subtitles) ? req.episode.subtitles.slice(0, 600) : [],
-                    subtitlesEn: Array.isArray(req.episode?.subtitlesEn) ? req.episode.subtitlesEn.slice(0, 600) : []
-                },
-                createdAt: req.createdAt || new Date().toISOString()
-            }));
+            return (Array.isArray(reqList) ? reqList : []).slice(0, 50).map(req => {
+                const cleanNewSeries = req.newSeries
+                    ? {
+                        title: req.newSeries.title || '',
+                        genre: req.newSeries.genre || 'אקשן',
+                        cover: (req.newSeries.cover && !String(req.newSeries.cover).startsWith('blob:') && !String(req.newSeries.cover).startsWith('data:'))
+                            ? req.newSeries.cover
+                            : '',
+                        coverMediaId: req.newSeries.coverMediaId || '',
+                        coverFileName: req.newSeries.coverFileName || ''
+                    }
+                    : null;
+                const cleanVideoUrl = (req.episode?.videoUrl && !String(req.episode.videoUrl).startsWith('blob:') && !String(req.episode.videoUrl).startsWith('data:'))
+                    ? req.episode.videoUrl
+                    : MAIN_SERVER_STREAM;
+                return {
+                    id: req.id,
+                    requester: req.requester || '',
+                    targetSeriesId: req.targetSeriesId || 'new',
+                    seriesTitle: req.seriesTitle || '',
+                    newSeries: cleanNewSeries,
+                    episode: {
+                        number: req.episode?.number || 1,
+                        title: req.episode?.title || '',
+                        videoUrl: cleanVideoUrl,
+                        videoMediaId: req.episode?.videoMediaId || '',
+                        videoFileName: req.episode?.videoFileName || '',
+                        subtitles: Array.isArray(req.episode?.subtitles) ? req.episode.subtitles.slice(0, 600) : [],
+                        subtitlesEn: Array.isArray(req.episode?.subtitlesEn) ? req.episode.subtitlesEn.slice(0, 600) : []
+                    },
+                    createdAt: req.createdAt || new Date().toISOString()
+                };
+            });
         }
 
-        let isSyncingSharedStore = false;
-
         async function loadSharedStoreFromServer() {
+            if (!SERVER_STATE_URL) return null;
             try {
-                const res = await fetch(SERVER_STATE_URL, {
-                    cache: 'no-store'
-                });
+                const res = await fetch(SERVER_STATE_URL, { cache: 'no-store' });
                 if (!res.ok) return null;
                 const data = await res.json();
-                const record = data?.record && typeof data.record === 'object' ? data.record : data;
-                const remoteCatalog = Array.isArray(record?.catalog)
-                    ? record.catalog
-                    : (Array.isArray(record) ? record : null);
-                const remoteRequests = Array.isArray(record?.requests) ? record.requests : null;
-                return { catalog: remoteCatalog, requests: remoteRequests };
+                return data && typeof data === 'object' ? data : null;
             } catch (err) {
                 return null;
             }
         }
 
-        async function pushNewRequestToSharedServer(newReqObj) {
-            isSyncingSharedStore = true;
+        async function pushNewRequestToSharedServer(requestObj) {
+            episodeRequests = [requestObj, ...episodeRequests.filter(r => r.id !== requestObj.id)].slice(0, 50);
+            safeSetItem(REQUESTS_STORAGE_KEY, JSON.stringify(episodeRequests));
+            updatePendingRequestsBadge();
+            if (!moderationModal.classList.contains('hidden')) {
+                renderModerationRequests();
+            }
+
+            if (!SERVER_STATE_URL) return true;
+
             try {
-                const latestRemote = await loadSharedStoreFromServer();
-                const baseCatalog = (latestRemote?.catalog && latestRemote.catalog.length > 0)
-                    ? mergeCatalogWithDefaults(latestRemote.catalog)
-                    : catalog;
-                const baseRequests = Array.isArray(latestRemote?.requests)
-                    ? latestRemote.requests.filter(r => r && r.id !== newReqObj.id)
-                    : episodeRequests.filter(r => r && r.id !== newReqObj.id);
+                const payload = buildLightweightRequestsSnapshot([requestObj])[0];
+                const res = await fetch(`${window.location.origin}/api/requests`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!res.ok) return false;
+                const data = await res.json();
+                if (Array.isArray(data?.state?.requests)) {
+                    episodeRequests = data.state.requests;
+                    safeSetItem(REQUESTS_STORAGE_KEY, JSON.stringify(episodeRequests));
+                    updatePendingRequestsBadge();
+                }
+                return true;
+            } catch (err) {
+                return false;
+            }
+        }
 
-                const combinedRequests = [newReqObj, ...baseRequests];
-                episodeRequests = combinedRequests;
-                safeSetItem(REQUESTS_STORAGE_KEY, JSON.stringify(episodeRequests.slice(0, 50)));
-                updatePendingRequestsBadge();
-
+        async function overwriteSharedRequestsAndCatalog(nextCatalog, nextRequests) {
+            if (!SERVER_STATE_URL) return false;
+            try {
                 const res = await fetch(SERVER_STATE_URL, {
                     method: 'PUT',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
+                    headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        catalog: buildLightweightCatalogSnapshot(baseCatalog),
-                        requests: buildLightweightRequestsSnapshot(combinedRequests),
-                        updatedAt: new Date().toISOString()
+                        catalog: buildLightweightCatalogSnapshot(nextCatalog),
+                        requests: buildLightweightRequestsSnapshot(nextRequests)
                     })
                 });
                 return res.ok;
             } catch (err) {
                 return false;
-            } finally {
-                isSyncingSharedStore = false;
             }
         }
 
-        async function overwriteSharedRequestsAndCatalog(seriesList, requestsList) {
-            isSyncingSharedStore = true;
-            try {
-                const res = await fetch(SERVER_STATE_URL, {
-                    method: 'PUT',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        catalog: buildLightweightCatalogSnapshot(seriesList),
-                        requests: buildLightweightRequestsSnapshot(requestsList),
-                        updatedAt: new Date().toISOString()
-                    })
-                });
-                return res.ok;
-            } catch (err) {
-                return false;
-            } finally {
-                isSyncingSharedStore = false;
+        function persistAllState() {
+            const lightweightCatalog = buildLightweightCatalogSnapshot(catalog);
+            safeSetItem(STORAGE_KEY, JSON.stringify(lightweightCatalog));
+            safeSetItem(REQUESTS_STORAGE_KEY, JSON.stringify(buildLightweightRequestsSnapshot(episodeRequests)));
+            safeSetItem(HISTORY_STORAGE_KEY, JSON.stringify(watchHistory.slice(0, 20)));
+            safeSetItem(PREFS_STORAGE_KEY, JSON.stringify({
+                ccEnabled,
+                subtitleLanguage,
+                fontSize: ccFontSizeSelect?.value || 'text-base sm:text-xl md:text-2xl',
+                opacity: parseFloat(ccOpacitySlider?.value) || 0
+            }));
+        }
+
+        function saveCatalog() {
+            persistAllState();
+            if (SERVER_STATE_URL) {
+                overwriteSharedRequestsAndCatalog(catalog, episodeRequests).catch(() => {});
             }
         }
 
-        function loadCatalog() {
-            const found = readArrayFromStorage(STORAGE_KEY, LEGACY_KEYS.catalog);
-            const resolved = mergeCatalogWithDefaults(found);
-            safeSetItem(STORAGE_KEY, JSON.stringify(resolved));
-            return resolved;
-        }
-
-        function loadRequests() {
-            const found = readArrayFromStorage(REQUESTS_STORAGE_KEY, LEGACY_KEYS.requests) || [];
-            safeSetItem(REQUESTS_STORAGE_KEY, JSON.stringify(found));
-            return found;
-        }
-
-        function loadWatchHistory() {
-            const found = readArrayFromStorage(HISTORY_STORAGE_KEY, LEGACY_KEYS.history) || [];
-            const cleaned = found.filter(item => item && item.seriesId && Number.isFinite(Number(item.episodeNumber)));
-            safeSetItem(HISTORY_STORAGE_KEY, JSON.stringify(cleaned));
-            return cleaned;
-        }
-
-        function loadPlayerPrefs() {
-            try {
-                const raw = safeGetItem(PREFS_STORAGE_KEY);
-                if (raw) {
-                    const parsed = JSON.parse(raw);
-                    if (parsed && typeof parsed === 'object') return parsed;
-                }
-            } catch (err) {
-                // שימוש בברירת מחדל
-            }
-            return {
-                ccEnabled: true,
-                subtitleLanguage: 'he',
-                fontSize: 'text-base sm:text-xl md:text-2xl',
-                opacity: '0'
-            };
-        }
-
-        function normalizeEmail(email) {
-            return String(email || '').trim().toLowerCase();
-        }
-
-        function isAdminEmail(email) {
-            return ADMIN_EMAILS.includes(normalizeEmail(email));
-        }
-
-        function loadUserSession() {
-            try {
-                const raw = safeGetItem(SESSION_STORAGE_KEY);
-                if (raw) {
-                    const parsed = JSON.parse(raw);
-                    if (parsed && typeof parsed === 'object') {
-                        const email = normalizeEmail(parsed.email);
-                        const username = String(parsed.username || '').trim();
-                        const avatar = String(parsed.avatar || '').trim();
-                        const emailVerified = Boolean(parsed.emailVerified);
-                        if (email || username || avatar) {
-                            return {
-                                username,
-                                email,
-                                avatar,
-                                emailVerified,
-                                isAdmin: isAdminEmail(email)
-                            };
-                        }
-                    }
-                }
-            } catch (err) {
-                // התעלמות משגיאת קריאה
-            }
-            return { username: '', email: '', avatar: '', emailVerified: false, isAdmin: false };
-        }
-
-        let catalog = loadCatalog();
-        let episodeRequests = loadRequests();
-        let watchHistory = loadWatchHistory();
-        const playerPrefs = loadPlayerPrefs();
-        let userSession = loadUserSession();
-        let pendingEmailCode = '';
+        let userSession = loadSavedSession();
         let draftAvatarDataUrl = userSession.avatar || '';
-        let ccEnabled = playerPrefs.ccEnabled !== undefined ? Boolean(playerPrefs.ccEnabled) : true;
-        let subtitleLanguage = ['he', 'en', 'both'].includes(playerPrefs.subtitleLanguage) ? playerPrefs.subtitleLanguage : 'he';
+        let pendingEmailCode = '';
+        let catalog = loadInitialCatalog();
+        let episodeRequests = loadInitialRequests();
+        let watchHistory = loadInitialWatchHistory();
+        const playerPrefs = loadInitialPlayerPrefs();
+
         let currentFilterGenre = 'all';
         let currentSearchQuery = '';
         let currentSortMode = 'default';
         let activeSeriesId = null;
         let activeEpisodeIndex = 0;
-        let controlsHideTimer = null;
-        let toastHideTimer = null;
-        let lastHistoryPersistSec = -1;
+        let lastHistoryPersistSec = 0;
         let editingRequestId = null;
+
+        let ccEnabled = playerPrefs.ccEnabled;
+        let subtitleLanguage = playerPrefs.subtitleLanguage;
 
         const catalogView = document.getElementById('catalogView');
         const playerView = document.getElementById('playerView');
         const seriesGrid = document.getElementById('seriesGrid');
-        const videoContainer = document.getElementById('videoContainer');
         const videoPlayer = document.getElementById('animeVideoPlayer');
+        const videoContainer = document.getElementById('videoContainer');
         const ytSubtitleLayer = document.getElementById('ytSubtitleLayer');
         const ytSubtitleBox = document.getElementById('ytSubtitleBox');
         const ytCaptionText = document.getElementById('ytCaptionText');
         const ytCcToggleBtn = document.getElementById('ytCcToggleBtn');
         const ccSettingsBtn = document.getElementById('ccSettingsBtn');
-        const closeCcSettingsBtn = document.getElementById('closeCcSettingsBtn');
         const ccSettingsPopover = document.getElementById('ccSettingsPopover');
+        const closeCcSettingsBtn = document.getElementById('closeCcSettingsBtn');
         const ccLanguageSelect = document.getElementById('ccLanguageSelect');
         const ccFontSizeSelect = document.getElementById('ccFontSizeSelect');
         const ccOpacitySlider = document.getElementById('ccOpacitySlider');
 
-        function persistAllState() {
-            const prefsObj = {
-                ccEnabled,
-                subtitleLanguage,
-                fontSize: ccFontSizeSelect?.value || playerPrefs.fontSize || 'text-base sm:text-xl md:text-2xl',
-                opacity: ccOpacitySlider?.value ?? playerPrefs.opacity ?? '0'
-            };
-            safeSetItem(PREFS_STORAGE_KEY, JSON.stringify(prefsObj));
-            safeSetItem(HISTORY_STORAGE_KEY, JSON.stringify(watchHistory.slice(0, 25)));
-            safeSetItem(REQUESTS_STORAGE_KEY, JSON.stringify(episodeRequests.slice(0, 50)));
-            safeSetItem(SESSION_STORAGE_KEY, JSON.stringify(userSession));
-            const savedCatalog = safeSetItem(STORAGE_KEY, JSON.stringify(catalog));
-            if (!savedCatalog) {
-                safeSetItem(STORAGE_KEY, JSON.stringify(buildLightweightCatalogSnapshot(catalog)));
-            }
-        }
-
-        function saveCatalog() {
-            if (!safeSetItem(STORAGE_KEY, JSON.stringify(catalog))) {
-                const lite = buildLightweightCatalogSnapshot(catalog);
-                safeSetItem(STORAGE_KEY, JSON.stringify(lite));
-                showToast('נשמר במצב קל כדי לחסוך מקום באחסון המקומי.');
-            }
-            overwriteSharedRequestsAndCatalog(catalog, episodeRequests).then((ok) => {
-                if (ok) {
-                    showToast('הסדרות והפרקים עודכנו לכולם בשרת!');
-                }
-            });
-        }
+        let controlsHideTimer = null;
+        let toastHideTimer = null;
 
         function applyAdminVisibility() {
             const isAdmin = Boolean(userSession && userSession.isAdmin);
@@ -1170,12 +1224,18 @@
                 showToast('לא ניתן לשמור את בקשות הפרקים באחסון המקומי.');
             }
             updatePendingRequestsBadge();
-            if (syncRemote) {
+            if (syncRemote && SERVER_STATE_URL) {
                 overwriteSharedRequestsAndCatalog(catalog, episodeRequests).catch(() => {});
             }
         }
 
         async function refreshFromSharedServer(showNotice = false) {
+            if (!SERVER_STATE_URL) {
+                if (showNotice) {
+                    showToast(`נטענו ${episodeRequests.length} בקשות מקומיות.`);
+                }
+                return false;
+            }
             const remote = await loadSharedStoreFromServer();
             if (!remote) return false;
             if (Array.isArray(remote.catalog) && remote.catalog.length > 0) {
@@ -1474,7 +1534,7 @@
             const heroDesc = document.getElementById('heroDesc');
             const heroWatchBtn = document.getElementById('heroWatchBtn');
 
-            if (heroBgImg) heroBgImg.src = featured.cover || 'https://placehold.co/1200x450/111522/8b5cf6?text=KazePulse';
+            if (heroBgImg) heroBgImg.src = resolveCoverImageSrc(featured);
             if (heroGenreTag) heroGenreTag.textContent = featured.genre || 'אנימה';
             if (heroTitle) heroTitle.textContent = featured.title || 'סדרה מומלצת';
             if (heroDesc) heroDesc.textContent = featured.description || '';
@@ -1511,6 +1571,7 @@
             seriesGrid.innerHTML = items.map(series => {
                 const epCount = series.episodes?.length || 0;
                 const fallbackCover = 'https://placehold.co/400x600/111522/8b5cf6?text=' + encodeURIComponent(series.title || 'Anime');
+                const resolvedCover = resolveCoverImageSrc(series);
                 const seriesHistory = watchHistory.find(h => h.seriesId === series.id);
                 const progressBadge = seriesHistory && seriesHistory.positionSec >= 1 && !seriesHistory.completed
                     ? `<span class="absolute bottom-2.5 right-2.5 bg-emerald-500/95 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded-lg">פרק ${seriesHistory.episodeNumber} • ${formatClockTime(seriesHistory.positionSec)}</span>`
@@ -1520,7 +1581,7 @@
                     <article data-series-id="${series.id}" class="series-card group bg-[#111522] hover:bg-[#161c2e] border border-slate-800/90 hover:border-purple-500/50 rounded-2xl overflow-hidden shadow-lg transition-all cursor-pointer flex flex-col">
                         <div class="relative aspect-[3/4] bg-slate-950 overflow-hidden">
                             <img
-                                src="${series.cover || fallbackCover}"
+                                src="${resolvedCover}"
                                 alt="${series.title}"
                                 onerror="this.src='${fallbackCover}'"
                                 class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
@@ -1653,7 +1714,8 @@
                 updateActiveSubtitleCue(videoPlayer.currentTime || 0);
             };
 
-            videoPlayer.src = sanitizeVideoLink(ep.videoUrl);
+            const playableSrc = resolvePlayableMediaUrl(ep.videoMediaId, ep.videoUrl);
+            videoPlayer.src = playableSrc;
             videoPlayer.load();
             videoContainer.classList.remove('controls-hidden');
             document.getElementById('playPauseIcon').className = 'fa-solid fa-play text-base';
@@ -1982,7 +2044,8 @@
                         <div class="space-y-1">
                             <p class="font-bold text-white">${isNewSeries ? `סדרה חדשה: ${seriesTitleVal}` : `סדרה קיימת: ${seriesTitleVal}`}</p>
                             ${req.episode.title ? `<p class="text-xs text-slate-300">כותרת פרק: ${req.episode.title}</p>` : ''}
-                            <p class="text-[11px] text-slate-400 font-mono truncate" dir="ltr">${req.episode.videoUrl}</p>
+                            <p class="text-[11px] text-cyan-300 truncate" dir="ltr">${req.episode.videoFileName ? `קובץ וידאו: ${req.episode.videoFileName}` : req.episode.videoUrl}</p>
+                            ${isNewSeries && req.newSeries?.coverFileName ? `<p class="text-[11px] text-purple-300 truncate" dir="ltr">קובץ תמונה: ${req.newSeries.coverFileName}</p>` : ''}
                         </div>
 
                         ${isEditing ? `
@@ -2004,9 +2067,15 @@
                                     </div>
                                 </div>
 
-                                <div>
-                                    <label class="block text-slate-300 font-bold mb-1">קישור לתמונת כריכה (אפשר להוסיף או להחליף)</label>
-                                    <input type="url" data-edit-series-cover="${req.id}" value="${seriesCoverVal.replace(/"/g, '&quot;')}" placeholder="https://..." class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                    <div>
+                                        <label class="block text-slate-300 font-bold mb-1">תמונת כריכה (קובץ)</label>
+                                        <input type="file" accept="image/*" data-edit-series-cover-file="${req.id}" class="w-full text-[11px] text-slate-300">
+                                    </div>
+                                    <div>
+                                        <label class="block text-slate-300 font-bold mb-1">קישור לתמונה (אופציונלי)</label>
+                                        <input type="url" data-edit-series-cover="${req.id}" value="${seriesCoverVal.replace(/"/g, '&quot;')}" placeholder="https://..." class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white">
+                                    </div>
                                 </div>
 
                                 <div class="grid grid-cols-3 gap-2.5">
@@ -2020,9 +2089,15 @@
                                     </div>
                                 </div>
 
-                                <div>
-                                    <label class="block text-slate-300 font-bold mb-1">קישור וידאו</label>
-                                    <input type="url" data-edit-video-url="${req.id}" value="${(req.episode.videoUrl || '').replace(/"/g, '&quot;')}" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                    <div>
+                                        <label class="block text-slate-300 font-bold mb-1">קובץ וידאו (מהמחשב)</label>
+                                        <input type="file" accept="video/*,.mp4,.webm,.mkv,.mov" data-edit-video-file="${req.id}" class="w-full text-[11px] text-slate-300">
+                                    </div>
+                                    <div>
+                                        <label class="block text-slate-300 font-bold mb-1">או קישור וידאו (אופציונלי)</label>
+                                        <input type="url" data-edit-video-url="${req.id}" value="${(req.episode.videoUrl || '').replace(/"/g, '&quot;')}" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white">
+                                    </div>
                                 </div>
 
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -2094,19 +2169,46 @@
 
             const titleInput = requestsListContainer.querySelector(`[data-edit-series-title="${reqId}"]`);
             const genreSelect = requestsListContainer.querySelector(`[data-edit-series-genre="${reqId}"]`);
+            const coverFileInput = requestsListContainer.querySelector(`[data-edit-series-cover-file="${reqId}"]`);
             const coverInput = requestsListContainer.querySelector(`[data-edit-series-cover="${reqId}"]`);
             const epNumInput = requestsListContainer.querySelector(`[data-edit-ep-num="${reqId}"]`);
             const epTitleInput = requestsListContainer.querySelector(`[data-edit-ep-title="${reqId}"]`);
+            const videoFileInput = requestsListContainer.querySelector(`[data-edit-video-file="${reqId}"]`);
             const videoUrlInput = requestsListContainer.querySelector(`[data-edit-video-url="${reqId}"]`);
             const heSubInput = requestsListContainer.querySelector(`[data-edit-he-sub="${reqId}"]`);
             const enSubInput = requestsListContainer.querySelector(`[data-edit-en-sub="${reqId}"]`);
 
             const updatedTitle = (titleInput?.value || '').trim();
             const updatedGenre = genreSelect?.value || 'אקשן';
-            const updatedCover = (coverInput?.value || '').trim();
+            const updatedCoverUrl = (coverInput?.value || '').trim();
             const updatedEpNum = parseInt(epNumInput?.value, 10) || req.episode.number || 1;
             const updatedEpTitle = (epTitleInput?.value || '').trim();
-            const updatedVideoUrl = sanitizeVideoLink(videoUrlInput?.value || req.episode.videoUrl);
+
+            let updatedCoverMediaId = req.newSeries?.coverMediaId || '';
+            let updatedCoverFileName = req.newSeries?.coverFileName || '';
+            let updatedCoverSrc = updatedCoverUrl || req.newSeries?.cover || '';
+
+            if (coverFileInput?.files?.[0]) {
+                const coverFile = coverFileInput.files[0];
+                const regCover = registerLocalFileMedia(coverFile, 'cover');
+                updatedCoverMediaId = regCover.mediaId;
+                updatedCoverFileName = coverFile.name;
+                updatedCoverSrc = regCover.objectUrl || updatedCoverUrl;
+            }
+
+            let updatedVideoMediaId = req.episode?.videoMediaId || '';
+            let updatedVideoFileName = req.episode?.videoFileName || '';
+            let updatedVideoUrl = req.episode?.videoUrl || MAIN_SERVER_STREAM;
+
+            if (videoFileInput?.files?.[0]) {
+                const vidFile = videoFileInput.files[0];
+                const regVid = registerLocalFileMedia(vidFile, 'video');
+                updatedVideoMediaId = regVid.mediaId;
+                updatedVideoFileName = vidFile.name;
+                updatedVideoUrl = regVid.objectUrl || updatedVideoUrl;
+            } else if ((videoUrlInput?.value || '').trim()) {
+                updatedVideoUrl = sanitizeVideoLink(videoUrlInput.value.trim());
+            }
 
             let updatedHeSubs = Array.isArray(req.episode.subtitles) ? req.episode.subtitles : [];
             if (heSubInput?.files?.[0]) {
@@ -2132,7 +2234,9 @@
                 req.newSeries = {
                     title: updatedTitle || req.newSeries?.title || 'סדרה חדשה',
                     genre: updatedGenre,
-                    cover: updatedCover || req.newSeries?.cover || ('https://placehold.co/400x600/111522/06b6d4?text=' + encodeURIComponent(updatedTitle || 'Anime'))
+                    cover: updatedCoverSrc || ('https://placehold.co/400x600/111522/06b6d4?text=' + encodeURIComponent(updatedTitle || 'Anime')),
+                    coverMediaId: updatedCoverMediaId,
+                    coverFileName: updatedCoverFileName
                 };
                 req.seriesTitle = req.newSeries.title;
             } else {
@@ -2140,7 +2244,12 @@
                 if (seriesObj) {
                     if (updatedTitle) seriesObj.title = updatedTitle;
                     seriesObj.genre = updatedGenre;
-                    if (updatedCover) seriesObj.cover = updatedCover;
+                    if (updatedCoverMediaId) {
+                        seriesObj.coverMediaId = updatedCoverMediaId;
+                    }
+                    if (updatedCoverSrc) {
+                        seriesObj.cover = updatedCoverSrc;
+                    }
                     req.seriesTitle = seriesObj.title;
                 }
             }
@@ -2150,6 +2259,8 @@
                 number: updatedEpNum,
                 title: updatedEpTitle,
                 videoUrl: updatedVideoUrl,
+                videoMediaId: updatedVideoMediaId,
+                videoFileName: updatedVideoFileName,
                 subtitles: updatedHeSubs,
                 subtitlesEn: updatedEnSubs
             };
@@ -2178,12 +2289,19 @@
                     title: req.newSeries.title,
                     genre: req.newSeries.genre,
                     cover: req.newSeries.cover,
+                    coverMediaId: req.newSeries.coverMediaId || '',
                     description: `סדרה מאושרת • ${req.newSeries.title}`,
                     episodes: [cleanEpisode]
                 });
             } else {
                 const series = catalog.find(s => s.id === targetSeriesId);
                 if (series) {
+                    if (req.newSeries?.coverMediaId) {
+                        series.coverMediaId = req.newSeries.coverMediaId;
+                    }
+                    if (req.newSeries?.cover) {
+                        series.cover = req.newSeries.cover;
+                    }
                     series.episodes = series.episodes.filter(ep => ep.number !== cleanEpisode.number);
                     series.episodes.push(cleanEpisode);
                     series.episodes.sort((a, b) => a.number - b.number);
@@ -2198,7 +2316,7 @@
             saveCatalog();
             renderCatalog();
             renderModerationRequests();
-            showToast(`פרק ${cleanEpisode.number} אושר ופורסם באתר לכולם!`);
+            showToast(`פרק ${cleanEpisode.number} אושר ופורסם באתר!`);
         }
 
         function rejectEpisodeRequest(reqId) {
@@ -2373,33 +2491,51 @@
             try {
                 await window.kazeGoogleAuth?.signOutGoogle?.();
             } catch (err) {
-                // התעלמות משגיאת התנתקות מקומית
+                // התנתקות מקומית גם אם ספק החיצוני אינו פעיל
             }
-            userSession = { username: '', email: '', avatar: '', emailVerified: false, isAdmin: false };
+            userSession = {
+                username: '',
+                email: '',
+                avatar: '',
+                emailVerified: false,
+                isAdmin: false
+            };
             draftAvatarDataUrl = '';
             pendingEmailCode = '';
             safeSetItem(SESSION_STORAGE_KEY, JSON.stringify(userSession));
+            populateAuthFormFromSession();
             applyAdminVisibility();
             authModal.classList.add('hidden');
             showToast('התנתקת מהחשבון.');
         });
 
-        if (window.kazeGoogleAuth?.onAuthChange) {
-            window.kazeGoogleAuth.onAuthChange((fbSession) => {
-                if (fbSession) {
-                    userSession = {
-                        username: fbSession.username,
-                        email: fbSession.email,
-                        avatar: fbSession.avatar || userSession.avatar || '',
-                        emailVerified: true,
-                        isAdmin: fbSession.isAdmin
-                    };
-                    draftAvatarDataUrl = userSession.avatar;
-                    safeSetItem(SESSION_STORAGE_KEY, JSON.stringify(userSession));
-                    applyAdminVisibility();
-                }
-            });
-        }
+        document.getElementById('newSeriesCoverFile')?.addEventListener('change', (e) => {
+            const coverFile = e.target.files?.[0];
+            modalSelectedCoverFile = coverFile || null;
+            modalSelectedCoverDataUrl = '';
+            const labelEl = document.getElementById('selectedCoverFileName');
+            if (labelEl) {
+                labelEl.textContent = coverFile ? coverFile.name : 'בחר קובץ תמונה';
+            }
+            if (coverFile && coverFile.size <= 900 * 1024) {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    if (typeof reader.result === 'string' && reader.result.startsWith('data:')) {
+                        modalSelectedCoverDataUrl = reader.result;
+                    }
+                };
+                reader.readAsDataURL(coverFile);
+            }
+        });
+
+        document.getElementById('episodeVideoFileInput')?.addEventListener('change', (e) => {
+            const videoFile = e.target.files?.[0];
+            modalSelectedVideoFile = videoFile || null;
+            const labelEl = document.getElementById('selectedVideoFileName');
+            if (labelEl) {
+                labelEl.textContent = videoFile ? videoFile.name : 'בחר קובץ וידאו (MP4 / WebM / MKV)';
+            }
+        });
 
         document.getElementById('episodeSubtitleFileInput').addEventListener('change', (e) => {
             const subFile = e.target.files[0];
@@ -2427,9 +2563,25 @@
             const attachedEnSubFile = document.getElementById('episodeEnSubtitleFileInput').files[0];
             const rawVideoUrl = document.getElementById('episodeVideoUrlInput').value.trim();
 
-            if (!rawVideoUrl || rawVideoUrl.startsWith('blob:') || rawVideoUrl.startsWith('data:')) {
-                showToast('הזן קישור וידאו ציבורי תקין (https://...).');
+            if (!modalSelectedVideoFile && !rawVideoUrl) {
+                showToast('בחר קובץ וידאו מהמחשב או הזן קישור וידאו.');
                 return;
+            }
+
+            if (rawVideoUrl && (rawVideoUrl.startsWith('blob:') || rawVideoUrl.startsWith('data:')) && !modalSelectedVideoFile) {
+                showToast('בחר קובץ וידאו מהמחשב או הזן קישור וידאו ציבורי תקין.');
+                return;
+            }
+
+            let videoMediaId = '';
+            let videoFileName = '';
+            let resolvedVideoUrl = rawVideoUrl ? sanitizeVideoLink(rawVideoUrl) : MAIN_SERVER_STREAM;
+
+            if (modalSelectedVideoFile) {
+                const regVid = registerLocalFileMedia(modalSelectedVideoFile, 'video');
+                videoMediaId = regVid.mediaId;
+                videoFileName = modalSelectedVideoFile.name;
+                resolvedVideoUrl = regVid.objectUrl || resolvedVideoUrl;
             }
 
             let attachedCues = [];
@@ -2463,8 +2615,22 @@
                     return;
                 }
                 const genre = document.getElementById('newSeriesGenre').value;
-                const cover = document.getElementById('newSeriesCover').value.trim() || ('https://placehold.co/400x600/111522/06b6d4?text=' + encodeURIComponent(title));
-                newSeriesData = { title, genre, cover };
+                const typedCoverUrl = document.getElementById('newSeriesCover').value.trim();
+                let coverMediaId = '';
+                let coverFileName = '';
+                let coverSrc = typedCoverUrl || ('https://placehold.co/400x600/111522/06b6d4?text=' + encodeURIComponent(title));
+
+                if (modalSelectedCoverFile) {
+                    const regCover = registerLocalFileMedia(modalSelectedCoverFile, 'cover');
+                    coverMediaId = regCover.mediaId;
+                    coverFileName = modalSelectedCoverFile.name;
+                    if (modalSelectedCoverDataUrl) {
+                        localMediaDataUrls.set(coverMediaId, modalSelectedCoverDataUrl);
+                    }
+                    coverSrc = modalSelectedCoverDataUrl || regCover.objectUrl || coverSrc;
+                }
+
+                newSeriesData = { title, genre, cover: coverSrc, coverMediaId, coverFileName };
                 seriesTitle = title;
             } else {
                 const series = catalog.find(s => s.id === targetSeriesId);
@@ -2480,8 +2646,9 @@
                 episode: {
                     number: epNum,
                     title: epTitle,
-                    videoUrl: rawVideoUrl,
-                    videoFileName: '',
+                    videoUrl: resolvedVideoUrl,
+                    videoMediaId,
+                    videoFileName,
                     subtitles: attachedCues,
                     subtitlesEn: attachedEnCues
                 },
@@ -2490,7 +2657,7 @@
 
             if (submitBtn) {
                 submitBtn.disabled = true;
-                submitBtn.textContent = 'שולח לשרת...';
+                submitBtn.textContent = 'שולח...';
             }
 
             const sentToServer = await pushNewRequestToSharedServer(newRequestObj);
@@ -2502,11 +2669,20 @@
 
             addMediaModal.classList.add('hidden');
             document.getElementById('addMediaForm').reset();
+            modalSelectedCoverFile = null;
+            modalSelectedCoverDataUrl = '';
+            modalSelectedVideoFile = null;
+            const coverLabel = document.getElementById('selectedCoverFileName');
+            if (coverLabel) coverLabel.textContent = 'בחר קובץ תמונה';
+            const videoLabel = document.getElementById('selectedVideoFileName');
+            if (videoLabel) videoLabel.textContent = 'בחר קובץ וידאו (MP4 / WebM / MKV)';
             document.getElementById('selectedModalSubtitleName').textContent = 'צרף קובץ עברית';
             document.getElementById('selectedModalEnSubtitleName').textContent = 'צרף קובץ אנגלית';
 
             if (sentToServer) {
-                showToast('הבקשה נשלחה בהצלחה לשרת המשותף ותופיע אצל המנהל!');
+                showToast(IS_STATIC_PREVIEW
+                    ? 'הבקשה נשמרה בהצלחה ותופיע בתיבת הבקשות!'
+                    : 'הבקשה נשלחה בהצלחה לשרת המשותף ותופיע אצל המנהל!');
             } else {
                 showToast('הבקשה נשמרה מקומית (בדוק שהשרת פועל לסנכרון מלא).');
             }
@@ -2563,7 +2739,7 @@
 
         refreshFromSharedServer(false);
         setInterval(() => {
-            if (editingRequestId === null) {
+            if (editingRequestId === null && SERVER_STATE_URL) {
                 refreshFromSharedServer(false);
             }
         }, 20000);
