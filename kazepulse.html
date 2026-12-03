@@ -560,7 +560,7 @@
                         <p id="nowPlayingDesc" class="text-xs sm:text-sm text-slate-400 max-w-2xl">תיאור הסדרה...</p>
                     </div>
                     <div class="text-[11px] text-slate-400">
-                        תומך בקובץ וידאו וקובץ תמונה ישירות מהמחשב (אופציונלי גם קישור)
+                        תומך בהעלאת קובץ וידאו ותמונה ישירות לשרת המשותף (או בקישור חיצוני)
                     </div>
                 </div>
             </div>
@@ -651,7 +651,7 @@
                         <input id="episodeVideoFileInput" type="file" accept="video/*,.mp4,.webm,.mkv,.mov" class="hidden">
                     </label>
                     <input id="episodeVideoUrlInput" type="url" placeholder="או הדבק קישור וידאו ציבורי (אופציונלי אם בחרת קובץ)" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-300 focus:outline-none focus:border-cyan-400">
-                    <p class="text-[11px] text-slate-400">בחירת קובץ וידאו ותמונה מהמחשב מאפשרת הפעלה מיידית והצגת הכריכה בדפדפן הנוכחי.</p>
+                    <p class="text-[11px] text-slate-400">בחירת קובץ וידאו ותמונה מהמחשב מעלה אותם לשרת המשותף ומאפשרת הפעלה מיידית.</p>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -723,9 +723,9 @@
         const SESSION_STORAGE_KEY = 'kazepulse_user_session_v1';
 
         const IS_STATIC_PREVIEW = window.location.protocol === 'blob:' || window.location.protocol === 'file:';
-        const SERVER_STATE_URL = (window.location.protocol === 'http:' || window.location.protocol === 'https:')
-            ? `${window.location.origin}/api/state`
-            : '';
+        const HAS_HTTP_ORIGIN = window.location.protocol === 'http:' || window.location.protocol === 'https:';
+        const SERVER_STATE_URL = HAS_HTTP_ORIGIN ? `${window.location.origin}/api/state` : '';
+        const SERVER_UPLOAD_URL = HAS_HTTP_ORIGIN ? `${window.location.origin}/api/upload` : '';
 
         const MAIN_SERVER_STREAM = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4';
         const ADMIN_EMAILS = [
@@ -868,10 +868,10 @@
                 return localMediaDataUrls.get(mediaId);
             }
             const clean = String(fallbackUrl || '').trim();
-            if (clean.startsWith('blob:') || clean.startsWith('data:')) {
+            if (!clean || clean.startsWith('blob:') || clean.startsWith('data:')) {
                 return MAIN_SERVER_STREAM;
             }
-            return clean || MAIN_SERVER_STREAM;
+            return clean;
         }
 
         function resolveCoverImageSrc(series) {
@@ -912,6 +912,25 @@
                 reader.readAsDataURL(file);
             }
             return { mediaId, objectUrl, isInlineData: shouldInlineData };
+        }
+
+        async function uploadFileToServer(file) {
+            if (!file || !SERVER_UPLOAD_URL) return '';
+            try {
+                const res = await fetch(SERVER_UPLOAD_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': file.type || 'application/octet-stream',
+                        'x-file-name': encodeURIComponent(file.name || 'upload.bin')
+                    },
+                    body: file
+                });
+                if (!res.ok) return '';
+                const data = await res.json();
+                return typeof data?.url === 'string' ? data.url : '';
+            } catch (err) {
+                return '';
+            }
         }
 
         function mergeCatalogWithDefaults(savedList) {
@@ -2194,6 +2213,10 @@
                 updatedCoverMediaId = regCover.mediaId;
                 updatedCoverFileName = coverFile.name;
                 updatedCoverSrc = regCover.objectUrl || updatedCoverUrl;
+                const uploadedCoverUrl = await uploadFileToServer(coverFile);
+                if (uploadedCoverUrl) {
+                    updatedCoverSrc = uploadedCoverUrl;
+                }
             }
 
             let updatedVideoMediaId = req.episode?.videoMediaId || '';
@@ -2206,6 +2229,10 @@
                 updatedVideoMediaId = regVid.mediaId;
                 updatedVideoFileName = vidFile.name;
                 updatedVideoUrl = regVid.objectUrl || updatedVideoUrl;
+                const uploadedVidUrl = await uploadFileToServer(vidFile);
+                if (uploadedVidUrl) {
+                    updatedVideoUrl = uploadedVidUrl;
+                }
             } else if ((videoUrlInput?.value || '').trim()) {
                 updatedVideoUrl = sanitizeVideoLink(videoUrlInput.value.trim());
             }
@@ -2573,6 +2600,11 @@
                 return;
             }
 
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'מעלה ושולח...';
+            }
+
             let videoMediaId = '';
             let videoFileName = '';
             let resolvedVideoUrl = rawVideoUrl ? sanitizeVideoLink(rawVideoUrl) : MAIN_SERVER_STREAM;
@@ -2582,26 +2614,19 @@
                 videoMediaId = regVid.mediaId;
                 videoFileName = modalSelectedVideoFile.name;
                 resolvedVideoUrl = regVid.objectUrl || resolvedVideoUrl;
+                const uploadedVidUrl = await uploadFileToServer(modalSelectedVideoFile);
+                if (uploadedVidUrl) {
+                    resolvedVideoUrl = uploadedVidUrl;
+                }
+            }
 
-                if (SERVER_STATE_URL) {
-                    try {
-                        const uploadRes = await fetch(`${window.location.origin}/api/upload`, {
-                            method: 'POST',
-                            headers: {
-                                'x-file-name': encodeURIComponent(modalSelectedVideoFile.name),
-                                'Content-Type': modalSelectedVideoFile.type || 'application/octet-stream'
-                            },
-                            body: modalSelectedVideoFile
-                        });
-                        if (uploadRes.ok) {
-                            const uploaded = await uploadRes.json();
-                            if (uploaded?.url) {
-                                resolvedVideoUrl = `${window.location.origin}${uploaded.url}`;
-                            }
-                        }
-                    } catch (err) {
-                        // ממשיך עם כתובת מקומית אם השרת אינו זמין
-                    }
+            let attachedCues = [];
+            if (attachedSubFile) {
+                try {
+                    const rawSub = await attachedSubFile.text();
+                    attachedCues = parseSRT(rawSub);
+                } catch (err) {
+                    // המשך שליחת הבקשה גם אם קובץ הכתוביות לא נקרא
                 }
             }
 
@@ -2622,6 +2647,10 @@
             if (targetSeriesId === 'new') {
                 const title = document.getElementById('newSeriesTitle').value.trim();
                 if (!title) {
+                    if (submitBtn) {
+                        submitBtn.disabled = false;
+                        submitBtn.textContent = 'שלח בקשה לבדיקה';
+                    }
                     showToast('הזן שם לסדרה החדשה');
                     return;
                 }
@@ -2639,26 +2668,9 @@
                         localMediaDataUrls.set(coverMediaId, modalSelectedCoverDataUrl);
                     }
                     coverSrc = modalSelectedCoverDataUrl || regCover.objectUrl || coverSrc;
-
-                    if (SERVER_STATE_URL) {
-                        try {
-                            const uploadCoverRes = await fetch(`${window.location.origin}/api/upload`, {
-                                method: 'POST',
-                                headers: {
-                                    'x-file-name': encodeURIComponent(modalSelectedCoverFile.name),
-                                    'Content-Type': modalSelectedCoverFile.type || 'application/octet-stream'
-                                },
-                                body: modalSelectedCoverFile
-                            });
-                            if (uploadCoverRes.ok) {
-                                const uploadedCover = await uploadCoverRes.json();
-                                if (uploadedCover?.url) {
-                                    coverSrc = `${window.location.origin}${uploadedCover.url}`;
-                                }
-                            }
-                        } catch (err) {
-                            // ממשיך עם תצוגה מקומית
-                        }
+                    const uploadedCoverUrl = await uploadFileToServer(modalSelectedCoverFile);
+                    if (uploadedCoverUrl) {
+                        coverSrc = uploadedCoverUrl;
                     }
                 }
 
@@ -2687,11 +2699,6 @@
                 createdAt: new Date().toISOString()
             };
 
-            if (submitBtn) {
-                submitBtn.disabled = true;
-                submitBtn.textContent = 'שולח...';
-            }
-
             const sentToServer = await pushNewRequestToSharedServer(newRequestObj);
 
             if (submitBtn) {
@@ -2714,7 +2721,7 @@
             if (sentToServer) {
                 showToast(IS_STATIC_PREVIEW
                     ? 'הבקשה נשמרה בהצלחה ותופיע בתיבת הבקשות!'
-                    : 'הבקשה נשלחה בהצלחה לשרת המשותף ותופיע אצל המנהל!');
+                    : 'הבקשה והקבצים נשלחו בהצלחה לשרת המשותף!');
             } else {
                 showToast('הבקשה נשמרה מקומית (בדוק שהשרת פועל לסנכרון מלא).');
             }
