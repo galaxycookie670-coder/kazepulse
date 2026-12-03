@@ -805,6 +805,14 @@
             }
         }
 
+        function fetchWithTimeout(url, options = {}, timeoutMs = 15000) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), timeoutMs);
+            return fetch(url, { ...options, signal: controller.signal }).finally(() => {
+                clearTimeout(timer);
+            });
+        }
+
         function normalizeEmail(email) {
             return String(email || '').trim().toLowerCase();
         }
@@ -916,15 +924,18 @@
 
         async function uploadFileToServer(file) {
             if (!file || !SERVER_UPLOAD_URL) return '';
+            if (file.size > 45 * 1024 * 1024) {
+                return '';
+            }
             try {
-                const res = await fetch(SERVER_UPLOAD_URL, {
+                const res = await fetchWithTimeout(SERVER_UPLOAD_URL, {
                     method: 'POST',
                     headers: {
                         'Content-Type': file.type || 'application/octet-stream',
                         'x-file-name': encodeURIComponent(file.name || 'upload.bin')
                     },
                     body: file
-                });
+                }, 20000);
                 if (!res.ok) return '';
                 const data = await res.json();
                 return typeof data?.url === 'string' ? data.url : '';
@@ -1061,7 +1072,7 @@
         async function loadSharedStoreFromServer() {
             if (!SERVER_STATE_URL) return null;
             try {
-                const res = await fetch(SERVER_STATE_URL, { cache: 'no-store' });
+                const res = await fetchWithTimeout(SERVER_STATE_URL, { cache: 'no-store' }, 8000);
                 if (!res.ok) return null;
                 const data = await res.json();
                 return data && typeof data === 'object' ? data : null;
@@ -1072,7 +1083,7 @@
 
         async function pushNewRequestToSharedServer(requestObj) {
             episodeRequests = [requestObj, ...episodeRequests.filter(r => r.id !== requestObj.id)].slice(0, 50);
-            safeSetItem(REQUESTS_STORAGE_KEY, JSON.stringify(episodeRequests));
+            safeSetItem(REQUESTS_STORAGE_KEY, JSON.stringify(buildLightweightRequestsSnapshot(episodeRequests)));
             updatePendingRequestsBadge();
             if (!moderationModal.classList.contains('hidden')) {
                 renderModerationRequests();
@@ -1082,11 +1093,11 @@
 
             try {
                 const payload = buildLightweightRequestsSnapshot([requestObj])[0];
-                const res = await fetch(`${window.location.origin}/api/requests`, {
+                const res = await fetchWithTimeout(`${window.location.origin}/api/requests`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(payload)
-                });
+                }, 10000);
                 if (!res.ok) return false;
                 const data = await res.json();
                 if (Array.isArray(data?.state?.requests)) {
@@ -1103,14 +1114,14 @@
         async function overwriteSharedRequestsAndCatalog(nextCatalog, nextRequests) {
             if (!SERVER_STATE_URL) return false;
             try {
-                const res = await fetch(SERVER_STATE_URL, {
+                const res = await fetchWithTimeout(SERVER_STATE_URL, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         catalog: buildLightweightCatalogSnapshot(nextCatalog),
                         requests: buildLightweightRequestsSnapshot(nextRequests)
                     })
-                });
+                }, 10000);
                 return res.ok;
             } catch (err) {
                 return false;
@@ -1239,7 +1250,7 @@
         }
 
         function saveRequests(syncRemote = true) {
-            if (!safeSetItem(REQUESTS_STORAGE_KEY, JSON.stringify(episodeRequests.slice(0, 50)))) {
+            if (!safeSetItem(REQUESTS_STORAGE_KEY, JSON.stringify(buildLightweightRequestsSnapshot(episodeRequests)))) {
                 showToast('לא ניתן לשמור את בקשות הפרקים באחסון המקומי.');
             }
             updatePendingRequestsBadge();
@@ -1412,7 +1423,7 @@
             clearTimeout(toastHideTimer);
             toastHideTimer = setTimeout(() => {
                 toast.classList.add('hidden');
-            }, 3200);
+            }, 3400);
         }
 
         function showPlayerControlsTemporarily() {
@@ -2605,125 +2616,123 @@
                 submitBtn.textContent = 'מעלה ושולח...';
             }
 
-            let videoMediaId = '';
-            let videoFileName = '';
-            let resolvedVideoUrl = rawVideoUrl ? sanitizeVideoLink(rawVideoUrl) : MAIN_SERVER_STREAM;
+            try {
+                let videoMediaId = '';
+                let videoFileName = '';
+                let resolvedVideoUrl = rawVideoUrl ? sanitizeVideoLink(rawVideoUrl) : MAIN_SERVER_STREAM;
 
-            if (modalSelectedVideoFile) {
-                const regVid = registerLocalFileMedia(modalSelectedVideoFile, 'video');
-                videoMediaId = regVid.mediaId;
-                videoFileName = modalSelectedVideoFile.name;
-                resolvedVideoUrl = regVid.objectUrl || resolvedVideoUrl;
-                const uploadedVidUrl = await uploadFileToServer(modalSelectedVideoFile);
-                if (uploadedVidUrl) {
-                    resolvedVideoUrl = uploadedVidUrl;
-                }
-            }
-
-            let attachedCues = [];
-            if (attachedSubFile) {
-                try {
-                    const rawSub = await attachedSubFile.text();
-                    attachedCues = parseSRT(rawSub);
-                } catch (err) {
-                    // המשך שליחת הבקשה גם אם קובץ הכתוביות לא נקרא
-                }
-            }
-
-            let attachedEnCues = [];
-            if (attachedEnSubFile) {
-                try {
-                    const rawEnSub = await attachedEnSubFile.text();
-                    attachedEnCues = parseSRT(rawEnSub);
-                } catch (err) {
-                    // המשך שליחת הבקשה גם אם קובץ הכתוביות באנגלית לא נקרא
-                }
-            }
-
-            let targetSeriesId = existingSeriesSelect.value;
-            let newSeriesData = null;
-            let seriesTitle = '';
-
-            if (targetSeriesId === 'new') {
-                const title = document.getElementById('newSeriesTitle').value.trim();
-                if (!title) {
-                    if (submitBtn) {
-                        submitBtn.disabled = false;
-                        submitBtn.textContent = 'שלח בקשה לבדיקה';
-                    }
-                    showToast('הזן שם לסדרה החדשה');
-                    return;
-                }
-                const genre = document.getElementById('newSeriesGenre').value;
-                const typedCoverUrl = document.getElementById('newSeriesCover').value.trim();
-                let coverMediaId = '';
-                let coverFileName = '';
-                let coverSrc = typedCoverUrl || ('https://placehold.co/400x600/111522/06b6d4?text=' + encodeURIComponent(title));
-
-                if (modalSelectedCoverFile) {
-                    const regCover = registerLocalFileMedia(modalSelectedCoverFile, 'cover');
-                    coverMediaId = regCover.mediaId;
-                    coverFileName = modalSelectedCoverFile.name;
-                    if (modalSelectedCoverDataUrl) {
-                        localMediaDataUrls.set(coverMediaId, modalSelectedCoverDataUrl);
-                    }
-                    coverSrc = modalSelectedCoverDataUrl || regCover.objectUrl || coverSrc;
-                    const uploadedCoverUrl = await uploadFileToServer(modalSelectedCoverFile);
-                    if (uploadedCoverUrl) {
-                        coverSrc = uploadedCoverUrl;
+                if (modalSelectedVideoFile) {
+                    const regVid = registerLocalFileMedia(modalSelectedVideoFile, 'video');
+                    videoMediaId = regVid.mediaId;
+                    videoFileName = modalSelectedVideoFile.name;
+                    resolvedVideoUrl = regVid.objectUrl || resolvedVideoUrl;
+                    const uploadedVidUrl = await uploadFileToServer(modalSelectedVideoFile);
+                    if (uploadedVidUrl) {
+                        resolvedVideoUrl = uploadedVidUrl;
                     }
                 }
 
-                newSeriesData = { title, genre, cover: coverSrc, coverMediaId, coverFileName };
-                seriesTitle = title;
-            } else {
-                const series = catalog.find(s => s.id === targetSeriesId);
-                seriesTitle = series?.title || '';
-            }
+                let attachedCues = [];
+                if (attachedSubFile) {
+                    try {
+                        const rawSub = await attachedSubFile.text();
+                        attachedCues = parseSRT(rawSub);
+                    } catch (err) {
+                        // המשך שליחת הבקשה גם אם קובץ הכתוביות לא נקרא
+                    }
+                }
 
-            const newRequestObj = {
-                id: 'req_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
-                requester,
-                targetSeriesId,
-                seriesTitle,
-                newSeries: newSeriesData,
-                episode: {
-                    number: epNum,
-                    title: epTitle,
-                    videoUrl: resolvedVideoUrl,
-                    videoMediaId,
-                    videoFileName,
-                    subtitles: attachedCues,
-                    subtitlesEn: attachedEnCues
-                },
-                createdAt: new Date().toISOString()
-            };
+                let attachedEnCues = [];
+                if (attachedEnSubFile) {
+                    try {
+                        const rawEnSub = await attachedEnSubFile.text();
+                        attachedEnCues = parseSRT(rawEnSub);
+                    } catch (err) {
+                        // המשך שליחת הבקשה גם אם קובץ הכתוביות באנגלית לא נקרא
+                    }
+                }
 
-            const sentToServer = await pushNewRequestToSharedServer(newRequestObj);
+                let targetSeriesId = existingSeriesSelect.value;
+                let newSeriesData = null;
+                let seriesTitle = '';
 
-            if (submitBtn) {
-                submitBtn.disabled = false;
-                submitBtn.textContent = 'שלח בקשה לבדיקה';
-            }
+                if (targetSeriesId === 'new') {
+                    const title = document.getElementById('newSeriesTitle').value.trim();
+                    if (!title) {
+                        showToast('הזן שם לסדרה החדשה');
+                        return;
+                    }
+                    const genre = document.getElementById('newSeriesGenre').value;
+                    const typedCoverUrl = document.getElementById('newSeriesCover').value.trim();
+                    let coverMediaId = '';
+                    let coverFileName = '';
+                    let coverSrc = typedCoverUrl || ('https://placehold.co/400x600/111522/06b6d4?text=' + encodeURIComponent(title));
 
-            addMediaModal.classList.add('hidden');
-            document.getElementById('addMediaForm').reset();
-            modalSelectedCoverFile = null;
-            modalSelectedCoverDataUrl = '';
-            modalSelectedVideoFile = null;
-            const coverLabel = document.getElementById('selectedCoverFileName');
-            if (coverLabel) coverLabel.textContent = 'בחר קובץ תמונה';
-            const videoLabel = document.getElementById('selectedVideoFileName');
-            if (videoLabel) videoLabel.textContent = 'בחר קובץ וידאו (MP4 / WebM / MKV)';
-            document.getElementById('selectedModalSubtitleName').textContent = 'צרף קובץ עברית';
-            document.getElementById('selectedModalEnSubtitleName').textContent = 'צרף קובץ אנגלית';
+                    if (modalSelectedCoverFile) {
+                        const regCover = registerLocalFileMedia(modalSelectedCoverFile, 'cover');
+                        coverMediaId = regCover.mediaId;
+                        coverFileName = modalSelectedCoverFile.name;
+                        if (modalSelectedCoverDataUrl) {
+                            localMediaDataUrls.set(coverMediaId, modalSelectedCoverDataUrl);
+                        }
+                        coverSrc = modalSelectedCoverDataUrl || regCover.objectUrl || coverSrc;
+                        const uploadedCoverUrl = await uploadFileToServer(modalSelectedCoverFile);
+                        if (uploadedCoverUrl) {
+                            coverSrc = uploadedCoverUrl;
+                        }
+                    }
 
-            if (sentToServer) {
-                showToast(IS_STATIC_PREVIEW
-                    ? 'הבקשה נשמרה בהצלחה ותופיע בתיבת הבקשות!'
-                    : 'הבקשה והקבצים נשלחו בהצלחה לשרת המשותף!');
-            } else {
-                showToast('הבקשה נשמרה מקומית (בדוק שהשרת פועל לסנכרון מלא).');
+                    newSeriesData = { title, genre, cover: coverSrc, coverMediaId, coverFileName };
+                    seriesTitle = title;
+                } else {
+                    const series = catalog.find(s => s.id === targetSeriesId);
+                    seriesTitle = series?.title || '';
+                }
+
+                const newRequestObj = {
+                    id: 'req_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+                    requester,
+                    targetSeriesId,
+                    seriesTitle,
+                    newSeries: newSeriesData,
+                    episode: {
+                        number: epNum,
+                        title: epTitle,
+                        videoUrl: resolvedVideoUrl,
+                        videoMediaId,
+                        videoFileName,
+                        subtitles: attachedCues,
+                        subtitlesEn: attachedEnCues
+                    },
+                    createdAt: new Date().toISOString()
+                };
+
+                const sentToServer = await pushNewRequestToSharedServer(newRequestObj);
+
+                addMediaModal.classList.add('hidden');
+                document.getElementById('addMediaForm').reset();
+                modalSelectedCoverFile = null;
+                modalSelectedCoverDataUrl = '';
+                modalSelectedVideoFile = null;
+                const coverLabel = document.getElementById('selectedCoverFileName');
+                if (coverLabel) coverLabel.textContent = 'בחר קובץ תמונה';
+                const videoLabel = document.getElementById('selectedVideoFileName');
+                if (videoLabel) videoLabel.textContent = 'בחר קובץ וידאו (MP4 / WebM / MKV)';
+                document.getElementById('selectedModalSubtitleName').textContent = 'צרף קובץ עברית';
+                document.getElementById('selectedModalEnSubtitleName').textContent = 'צרף קובץ אנגלית';
+
+                if (sentToServer) {
+                    showToast(IS_STATIC_PREVIEW
+                        ? 'הבקשה נשמרה בהצלחה ותופיע בתיבת הבקשות!'
+                        : 'הבקשה והקבצים נשלחו בהצלחה לשרת המשותף!');
+                } else {
+                    showToast('הבקשה נשמרה מקומית (בדוק שהשרת פועל לסנכרון מלא).');
+                }
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'שלח בקשה לבדיקה';
+                }
             }
         });
 
