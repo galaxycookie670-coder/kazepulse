@@ -444,6 +444,14 @@
                         preload="metadata"
                     ></video>
 
+                    <iframe
+                        id="animeIframePlayer"
+                        class="hidden w-full h-full border-0 bg-black"
+                        allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+                        allowfullscreen
+                        referrerpolicy="no-referrer-when-downgrade"
+                    ></iframe>
+
                     <div
                         id="ytSubtitleLayer"
                         class="pointer-events-none absolute inset-x-4 bottom-20 sm:bottom-24 flex flex-col items-center justify-end text-center z-30 transition-all"
@@ -559,8 +567,11 @@
                         <h2 id="nowPlayingTitle" class="text-xl sm:text-2xl font-black text-white">שם הסדרה - פרק 1</h2>
                         <p id="nowPlayingDesc" class="text-xs sm:text-sm text-slate-400 max-w-2xl">תיאור הסדרה...</p>
                     </div>
-                    <div class="text-[11px] text-slate-400">
-                        תומך בהעלאת קובץ וידאו ותמונה ישירות לשרת המשותף (או בקישור חיצוני)
+                    <div class="text-[11px] text-slate-400 flex items-center gap-2">
+                        <a id="externalVideoFallbackLink" href="#" target="_blank" rel="noopener noreferrer" class="hidden px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 font-bold border border-slate-700 transition-colors">
+                            <i class="fa-solid fa-arrow-up-right-from-square ml-1"></i>פתח נגן בחלון חדש
+                        </a>
+                        <span>תומך בקובץ וידאו ובקישורים (MP4, YouTube, Drive, Embed)</span>
                     </div>
                 </div>
             </div>
@@ -644,14 +655,14 @@
                 </div>
 
                 <div class="space-y-2 bg-slate-900/70 border border-slate-800 p-3.5 rounded-xl">
-                    <label class="block text-slate-200 font-bold">קובץ וידאו של הפרק (מהמחשב) *</label>
+                    <label class="block text-slate-200 font-bold">קובץ וידאו מהמחשב או קישור לצפייה *</label>
                     <label class="flex items-center justify-center gap-2.5 border border-dashed border-purple-500/60 hover:border-purple-400 rounded-xl p-3 cursor-pointer bg-slate-950/80 transition-colors">
                         <i class="fa-solid fa-film text-purple-400 text-base"></i>
                         <span id="selectedVideoFileName" class="text-xs text-purple-200 font-bold truncate">בחר קובץ וידאו (MP4 / WebM / MKV)</span>
                         <input id="episodeVideoFileInput" type="file" accept="video/*,.mp4,.webm,.mkv,.mov" class="hidden">
                     </label>
-                    <input id="episodeVideoUrlInput" type="url" placeholder="או הדבק קישור וידאו ציבורי (אופציונלי אם בחרת קובץ)" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-300 focus:outline-none focus:border-cyan-400">
-                    <p class="text-[11px] text-slate-400">בחירת קובץ וידאו ותמונה מהמחשב מעלה אותם לשרת המשותף ומאפשרת הפעלה מיידית.</p>
+                    <input id="episodeVideoUrlInput" type="url" placeholder="או הדבק קישור וידאו (MP4, YouTube, Google Drive, Embed)" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-300 focus:outline-none focus:border-cyan-400">
+                    <p class="text-[11px] text-slate-400">אפשר להעלות קובץ מהמחשב או להדביק קישור וידאו מ-MP4, YouTube, Google Drive או Embed.</p>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -805,14 +816,6 @@
             }
         }
 
-        function fetchWithTimeout(url, options = {}, timeoutMs = 15000) {
-            const controller = new AbortController();
-            const timer = setTimeout(() => controller.abort(), timeoutMs);
-            return fetch(url, { ...options, signal: controller.signal }).finally(() => {
-                clearTimeout(timer);
-            });
-        }
-
         function normalizeEmail(email) {
             return String(email || '').trim().toLowerCase();
         }
@@ -922,24 +925,29 @@
             return { mediaId, objectUrl, isInlineData: shouldInlineData };
         }
 
-        async function uploadFileToServer(file) {
+        async function uploadFileToServer(file, timeoutMs = 15000) {
             if (!file || !SERVER_UPLOAD_URL) return '';
             if (file.size > 45 * 1024 * 1024) {
                 return '';
             }
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), timeoutMs);
             try {
-                const res = await fetchWithTimeout(SERVER_UPLOAD_URL, {
+                const res = await fetch(SERVER_UPLOAD_URL, {
                     method: 'POST',
                     headers: {
                         'Content-Type': file.type || 'application/octet-stream',
                         'x-file-name': encodeURIComponent(file.name || 'upload.bin')
                     },
-                    body: file
-                }, 20000);
+                    body: file,
+                    signal: controller.signal
+                });
+                clearTimeout(timer);
                 if (!res.ok) return '';
                 const data = await res.json();
                 return typeof data?.url === 'string' ? data.url : '';
             } catch (err) {
+                clearTimeout(timer);
                 return '';
             }
         }
@@ -1072,7 +1080,7 @@
         async function loadSharedStoreFromServer() {
             if (!SERVER_STATE_URL) return null;
             try {
-                const res = await fetchWithTimeout(SERVER_STATE_URL, { cache: 'no-store' }, 8000);
+                const res = await fetch(SERVER_STATE_URL, { cache: 'no-store' });
                 if (!res.ok) return null;
                 const data = await res.json();
                 return data && typeof data === 'object' ? data : null;
@@ -1083,7 +1091,7 @@
 
         async function pushNewRequestToSharedServer(requestObj) {
             episodeRequests = [requestObj, ...episodeRequests.filter(r => r.id !== requestObj.id)].slice(0, 50);
-            safeSetItem(REQUESTS_STORAGE_KEY, JSON.stringify(buildLightweightRequestsSnapshot(episodeRequests)));
+            safeSetItem(REQUESTS_STORAGE_KEY, JSON.stringify(episodeRequests));
             updatePendingRequestsBadge();
             if (!moderationModal.classList.contains('hidden')) {
                 renderModerationRequests();
@@ -1091,13 +1099,17 @@
 
             if (!SERVER_STATE_URL) return true;
 
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 10000);
             try {
                 const payload = buildLightweightRequestsSnapshot([requestObj])[0];
-                const res = await fetchWithTimeout(`${window.location.origin}/api/requests`, {
+                const res = await fetch(`${window.location.origin}/api/requests`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                }, 10000);
+                    body: JSON.stringify(payload),
+                    signal: controller.signal
+                });
+                clearTimeout(timer);
                 if (!res.ok) return false;
                 const data = await res.json();
                 if (Array.isArray(data?.state?.requests)) {
@@ -1107,6 +1119,19 @@
                 }
                 return true;
             } catch (err) {
+                clearTimeout(timer);
+                return false;
+            }
+        }
+
+        async function deleteRequestFromSharedServer(reqId) {
+            if (!SERVER_STATE_URL || !reqId) return false;
+            try {
+                const res = await fetch(`${window.location.origin}/api/requests/${encodeURIComponent(reqId)}`, {
+                    method: 'DELETE'
+                });
+                return res.ok;
+            } catch (err) {
                 return false;
             }
         }
@@ -1114,14 +1139,14 @@
         async function overwriteSharedRequestsAndCatalog(nextCatalog, nextRequests) {
             if (!SERVER_STATE_URL) return false;
             try {
-                const res = await fetchWithTimeout(SERVER_STATE_URL, {
+                const res = await fetch(SERVER_STATE_URL, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         catalog: buildLightweightCatalogSnapshot(nextCatalog),
                         requests: buildLightweightRequestsSnapshot(nextRequests)
                     })
-                }, 10000);
+                });
                 return res.ok;
             } catch (err) {
                 return false;
@@ -1171,6 +1196,9 @@
         const playerView = document.getElementById('playerView');
         const seriesGrid = document.getElementById('seriesGrid');
         const videoPlayer = document.getElementById('animeVideoPlayer');
+        const iframePlayer = document.getElementById('animeIframePlayer');
+        const playerControlsBar = document.getElementById('playerControlsBar');
+        const externalVideoFallbackLink = document.getElementById('externalVideoFallbackLink');
         const videoContainer = document.getElementById('videoContainer');
         const ytSubtitleLayer = document.getElementById('ytSubtitleLayer');
         const ytSubtitleBox = document.getElementById('ytSubtitleBox');
@@ -1250,7 +1278,7 @@
         }
 
         function saveRequests(syncRemote = true) {
-            if (!safeSetItem(REQUESTS_STORAGE_KEY, JSON.stringify(buildLightweightRequestsSnapshot(episodeRequests)))) {
+            if (!safeSetItem(REQUESTS_STORAGE_KEY, JSON.stringify(episodeRequests.slice(0, 50)))) {
                 showToast('לא ניתן לשמור את בקשות הפרקים באחסון המקומי.');
             }
             updatePendingRequestsBadge();
@@ -1423,7 +1451,7 @@
             clearTimeout(toastHideTimer);
             toastHideTimer = setTimeout(() => {
                 toast.classList.add('hidden');
-            }, 3400);
+            }, 3200);
         }
 
         function showPlayerControlsTemporarily() {
@@ -1696,6 +1724,64 @@
             });
         }
 
+        function resolveEmbedSource(rawUrl) {
+            const urlStr = String(rawUrl || '').trim();
+            if (!urlStr) return { mode: 'video', src: MAIN_SERVER_STREAM };
+
+            if (
+                urlStr.startsWith('blob:') ||
+                urlStr.startsWith('data:') ||
+                urlStr.startsWith('/uploads/') ||
+                /\.(mp4|webm|ogg|mov|m4v)(\?.*)?$/i.test(urlStr)
+            ) {
+                return { mode: 'video', src: urlStr };
+            }
+
+            try {
+                const u = new URL(urlStr, window.location.origin);
+                const host = u.hostname.toLowerCase();
+
+                if (host.includes('youtube.com') || host.includes('youtu.be')) {
+                    let vidId = '';
+                    if (host.includes('youtu.be')) {
+                        vidId = u.pathname.replace('/', '').split('/')[0];
+                    } else if (u.pathname.startsWith('/embed/')) {
+                        vidId = u.pathname.split('/embed/')[1]?.split('/')[0] || '';
+                    } else if (u.pathname.startsWith('/shorts/')) {
+                        vidId = u.pathname.split('/shorts/')[1]?.split('/')[0] || '';
+                    } else {
+                        vidId = u.searchParams.get('v') || '';
+                    }
+                    if (vidId) {
+                        return { mode: 'iframe', src: `https://www.youtube.com/embed/${vidId}?autoplay=1&rel=0` };
+                    }
+                }
+
+                if (host.includes('drive.google.com')) {
+                    const fileMatch = u.pathname.match(/\/file\/d\/([^/]+)/);
+                    const fileId = fileMatch?.[1] || u.searchParams.get('id') || '';
+                    if (fileId) {
+                        return { mode: 'iframe', src: `https://drive.google.com/file/d/${fileId}/preview` };
+                    }
+                }
+
+                if (host.includes('vimeo.com') && !host.includes('player.vimeo.com')) {
+                    const vimeoId = u.pathname.split('/').filter(Boolean).pop();
+                    if (vimeoId && /^\d+$/.test(vimeoId)) {
+                        return { mode: 'iframe', src: `https://player.vimeo.com/video/${vimeoId}` };
+                    }
+                }
+            } catch (err) {
+                // המשך לברירת המחדל
+            }
+
+            if (/^https?:\/\//i.test(urlStr)) {
+                return { mode: 'iframe', src: urlStr };
+            }
+
+            return { mode: 'video', src: urlStr };
+        }
+
         function openPlayer(seriesId, episodeIndex = 0) {
             const series = catalog.find(s => s.id === seriesId) || catalog[0];
             if (!series) return;
@@ -1733,27 +1819,57 @@
                 }
             }
 
-            const applyResumeTime = () => {
-                if (resumePos > 0 && isFinite(videoPlayer.duration) && resumePos < videoPlayer.duration - 2) {
-                    videoPlayer.currentTime = resumePos;
-                }
-            };
-
-            videoPlayer.onloadedmetadata = () => {
-                applyResumeTime();
-                updateActiveSubtitleCue(videoPlayer.currentTime || 0);
-            };
-
             const playableSrc = resolvePlayableMediaUrl(ep.videoMediaId, ep.videoUrl);
-            videoPlayer.src = playableSrc;
-            videoPlayer.load();
-            videoContainer.classList.remove('controls-hidden');
-            document.getElementById('playPauseIcon').className = 'fa-solid fa-play text-base';
+            const resolvedPlayer = resolveEmbedSource(playableSrc);
 
-            if (ccEnabled) {
-                updateActiveSubtitleCue(resumePos || 0);
+            if (externalVideoFallbackLink) {
+                if (/^https?:\/\//i.test(playableSrc) && playableSrc !== MAIN_SERVER_STREAM) {
+                    externalVideoFallbackLink.href = playableSrc;
+                    externalVideoFallbackLink.classList.remove('hidden');
+                } else {
+                    externalVideoFallbackLink.classList.add('hidden');
+                }
+            }
+
+            if (resolvedPlayer.mode === 'iframe') {
+                videoPlayer.pause();
+                videoPlayer.removeAttribute('src');
+                videoPlayer.classList.add('hidden');
+                if (playerControlsBar) playerControlsBar.classList.add('hidden');
+                if (ytSubtitleLayer) ytSubtitleLayer.style.display = 'none';
+                if (iframePlayer) {
+                    iframePlayer.src = resolvedPlayer.src;
+                    iframePlayer.classList.remove('hidden');
+                }
             } else {
-                ytCaptionText.textContent = '';
+                if (iframePlayer) {
+                    iframePlayer.src = 'about:blank';
+                    iframePlayer.classList.add('hidden');
+                }
+                videoPlayer.classList.remove('hidden');
+                if (playerControlsBar) playerControlsBar.classList.remove('hidden');
+
+                const applyResumeTime = () => {
+                    if (resumePos > 0 && isFinite(videoPlayer.duration) && resumePos < videoPlayer.duration - 2) {
+                        videoPlayer.currentTime = resumePos;
+                    }
+                };
+
+                videoPlayer.onloadedmetadata = () => {
+                    applyResumeTime();
+                    updateActiveSubtitleCue(videoPlayer.currentTime || 0);
+                };
+
+                videoPlayer.src = resolvedPlayer.src;
+                videoPlayer.load();
+                videoContainer.classList.remove('controls-hidden');
+                document.getElementById('playPauseIcon').className = 'fa-solid fa-play text-base';
+
+                if (ccEnabled) {
+                    updateActiveSubtitleCue(resumePos || 0);
+                } else {
+                    ytCaptionText.textContent = '';
+                }
             }
 
             recordWatchProgress(false);
@@ -1763,6 +1879,10 @@
         function switchToCatalogView() {
             recordWatchProgress(false);
             videoPlayer.pause();
+            if (iframePlayer) {
+                iframePlayer.src = 'about:blank';
+                iframePlayer.classList.add('hidden');
+            }
             clearTimeout(controlsHideTimer);
             videoContainer.classList.remove('controls-hidden');
             playerView.classList.add('hidden');
@@ -2352,6 +2472,7 @@
             episodeRequests.splice(idx, 1);
             saveRequests(false);
             saveCatalog();
+            deleteRequestFromSharedServer(reqId).catch(() => {});
             renderCatalog();
             renderModerationRequests();
             showToast(`פרק ${cleanEpisode.number} אושר ופורסם באתר!`);
@@ -2365,6 +2486,7 @@
             }
             episodeRequests.splice(idx, 1);
             saveRequests(true);
+            deleteRequestFromSharedServer(reqId).catch(() => {});
             renderModerationRequests();
             showToast('הבקשה נדחתה והוסרה מהתור.');
         }
@@ -2616,123 +2738,125 @@
                 submitBtn.textContent = 'מעלה ושולח...';
             }
 
-            try {
-                let videoMediaId = '';
-                let videoFileName = '';
-                let resolvedVideoUrl = rawVideoUrl ? sanitizeVideoLink(rawVideoUrl) : MAIN_SERVER_STREAM;
+            let videoMediaId = '';
+            let videoFileName = '';
+            let resolvedVideoUrl = rawVideoUrl ? sanitizeVideoLink(rawVideoUrl) : MAIN_SERVER_STREAM;
 
-                if (modalSelectedVideoFile) {
-                    const regVid = registerLocalFileMedia(modalSelectedVideoFile, 'video');
-                    videoMediaId = regVid.mediaId;
-                    videoFileName = modalSelectedVideoFile.name;
-                    resolvedVideoUrl = regVid.objectUrl || resolvedVideoUrl;
-                    const uploadedVidUrl = await uploadFileToServer(modalSelectedVideoFile);
-                    if (uploadedVidUrl) {
-                        resolvedVideoUrl = uploadedVidUrl;
+            if (modalSelectedVideoFile) {
+                const regVid = registerLocalFileMedia(modalSelectedVideoFile, 'video');
+                videoMediaId = regVid.mediaId;
+                videoFileName = modalSelectedVideoFile.name;
+                resolvedVideoUrl = regVid.objectUrl || resolvedVideoUrl;
+                const uploadedVidUrl = await uploadFileToServer(modalSelectedVideoFile);
+                if (uploadedVidUrl) {
+                    resolvedVideoUrl = uploadedVidUrl;
+                }
+            }
+
+            let attachedCues = [];
+            if (attachedSubFile) {
+                try {
+                    const rawSub = await attachedSubFile.text();
+                    attachedCues = parseSRT(rawSub);
+                } catch (err) {
+                    // המשך שליחת הבקשה גם אם קובץ הכתוביות לא נקרא
+                }
+            }
+
+            let attachedEnCues = [];
+            if (attachedEnSubFile) {
+                try {
+                    const rawEnSub = await attachedEnSubFile.text();
+                    attachedEnCues = parseSRT(rawEnSub);
+                } catch (err) {
+                    // המשך שליחת הבקשה גם אם קובץ הכתוביות באנגלית לא נקרא
+                }
+            }
+
+            let targetSeriesId = existingSeriesSelect.value;
+            let newSeriesData = null;
+            let seriesTitle = '';
+
+            if (targetSeriesId === 'new') {
+                const title = document.getElementById('newSeriesTitle').value.trim();
+                if (!title) {
+                    if (submitBtn) {
+                        submitBtn.disabled = false;
+                        submitBtn.textContent = 'שלח בקשה לבדיקה';
+                    }
+                    showToast('הזן שם לסדרה החדשה');
+                    return;
+                }
+                const genre = document.getElementById('newSeriesGenre').value;
+                const typedCoverUrl = document.getElementById('newSeriesCover').value.trim();
+                let coverMediaId = '';
+                let coverFileName = '';
+                let coverSrc = typedCoverUrl || ('https://placehold.co/400x600/111522/06b6d4?text=' + encodeURIComponent(title));
+
+                if (modalSelectedCoverFile) {
+                    const regCover = registerLocalFileMedia(modalSelectedCoverFile, 'cover');
+                    coverMediaId = regCover.mediaId;
+                    coverFileName = modalSelectedCoverFile.name;
+                    if (modalSelectedCoverDataUrl) {
+                        localMediaDataUrls.set(coverMediaId, modalSelectedCoverDataUrl);
+                    }
+                    coverSrc = modalSelectedCoverDataUrl || regCover.objectUrl || coverSrc;
+                    const uploadedCoverUrl = await uploadFileToServer(modalSelectedCoverFile);
+                    if (uploadedCoverUrl) {
+                        coverSrc = uploadedCoverUrl;
                     }
                 }
 
-                let attachedCues = [];
-                if (attachedSubFile) {
-                    try {
-                        const rawSub = await attachedSubFile.text();
-                        attachedCues = parseSRT(rawSub);
-                    } catch (err) {
-                        // המשך שליחת הבקשה גם אם קובץ הכתוביות לא נקרא
-                    }
-                }
+                newSeriesData = { title, genre, cover: coverSrc, coverMediaId, coverFileName };
+                seriesTitle = title;
+            } else {
+                const series = catalog.find(s => s.id === targetSeriesId);
+                seriesTitle = series?.title || '';
+            }
 
-                let attachedEnCues = [];
-                if (attachedEnSubFile) {
-                    try {
-                        const rawEnSub = await attachedEnSubFile.text();
-                        attachedEnCues = parseSRT(rawEnSub);
-                    } catch (err) {
-                        // המשך שליחת הבקשה גם אם קובץ הכתוביות באנגלית לא נקרא
-                    }
-                }
+            const newRequestObj = {
+                id: 'req_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+                requester,
+                targetSeriesId,
+                seriesTitle,
+                newSeries: newSeriesData,
+                episode: {
+                    number: epNum,
+                    title: epTitle,
+                    videoUrl: resolvedVideoUrl,
+                    videoMediaId,
+                    videoFileName,
+                    subtitles: attachedCues,
+                    subtitlesEn: attachedEnCues
+                },
+                createdAt: new Date().toISOString()
+            };
 
-                let targetSeriesId = existingSeriesSelect.value;
-                let newSeriesData = null;
-                let seriesTitle = '';
+            const sentToServer = await pushNewRequestToSharedServer(newRequestObj);
 
-                if (targetSeriesId === 'new') {
-                    const title = document.getElementById('newSeriesTitle').value.trim();
-                    if (!title) {
-                        showToast('הזן שם לסדרה החדשה');
-                        return;
-                    }
-                    const genre = document.getElementById('newSeriesGenre').value;
-                    const typedCoverUrl = document.getElementById('newSeriesCover').value.trim();
-                    let coverMediaId = '';
-                    let coverFileName = '';
-                    let coverSrc = typedCoverUrl || ('https://placehold.co/400x600/111522/06b6d4?text=' + encodeURIComponent(title));
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'שלח בקשה לבדיקה';
+            }
 
-                    if (modalSelectedCoverFile) {
-                        const regCover = registerLocalFileMedia(modalSelectedCoverFile, 'cover');
-                        coverMediaId = regCover.mediaId;
-                        coverFileName = modalSelectedCoverFile.name;
-                        if (modalSelectedCoverDataUrl) {
-                            localMediaDataUrls.set(coverMediaId, modalSelectedCoverDataUrl);
-                        }
-                        coverSrc = modalSelectedCoverDataUrl || regCover.objectUrl || coverSrc;
-                        const uploadedCoverUrl = await uploadFileToServer(modalSelectedCoverFile);
-                        if (uploadedCoverUrl) {
-                            coverSrc = uploadedCoverUrl;
-                        }
-                    }
+            addMediaModal.classList.add('hidden');
+            document.getElementById('addMediaForm').reset();
+            modalSelectedCoverFile = null;
+            modalSelectedCoverDataUrl = '';
+            modalSelectedVideoFile = null;
+            const coverLabel = document.getElementById('selectedCoverFileName');
+            if (coverLabel) coverLabel.textContent = 'בחר קובץ תמונה';
+            const videoLabel = document.getElementById('selectedVideoFileName');
+            if (videoLabel) videoLabel.textContent = 'בחר קובץ וידאו (MP4 / WebM / MKV)';
+            document.getElementById('selectedModalSubtitleName').textContent = 'צרף קובץ עברית';
+            document.getElementById('selectedModalEnSubtitleName').textContent = 'צרף קובץ אנגלית';
 
-                    newSeriesData = { title, genre, cover: coverSrc, coverMediaId, coverFileName };
-                    seriesTitle = title;
-                } else {
-                    const series = catalog.find(s => s.id === targetSeriesId);
-                    seriesTitle = series?.title || '';
-                }
-
-                const newRequestObj = {
-                    id: 'req_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
-                    requester,
-                    targetSeriesId,
-                    seriesTitle,
-                    newSeries: newSeriesData,
-                    episode: {
-                        number: epNum,
-                        title: epTitle,
-                        videoUrl: resolvedVideoUrl,
-                        videoMediaId,
-                        videoFileName,
-                        subtitles: attachedCues,
-                        subtitlesEn: attachedEnCues
-                    },
-                    createdAt: new Date().toISOString()
-                };
-
-                const sentToServer = await pushNewRequestToSharedServer(newRequestObj);
-
-                addMediaModal.classList.add('hidden');
-                document.getElementById('addMediaForm').reset();
-                modalSelectedCoverFile = null;
-                modalSelectedCoverDataUrl = '';
-                modalSelectedVideoFile = null;
-                const coverLabel = document.getElementById('selectedCoverFileName');
-                if (coverLabel) coverLabel.textContent = 'בחר קובץ תמונה';
-                const videoLabel = document.getElementById('selectedVideoFileName');
-                if (videoLabel) videoLabel.textContent = 'בחר קובץ וידאו (MP4 / WebM / MKV)';
-                document.getElementById('selectedModalSubtitleName').textContent = 'צרף קובץ עברית';
-                document.getElementById('selectedModalEnSubtitleName').textContent = 'צרף קובץ אנגלית';
-
-                if (sentToServer) {
-                    showToast(IS_STATIC_PREVIEW
-                        ? 'הבקשה נשמרה בהצלחה ותופיע בתיבת הבקשות!'
-                        : 'הבקשה והקבצים נשלחו בהצלחה לשרת המשותף!');
-                } else {
-                    showToast('הבקשה נשמרה מקומית (בדוק שהשרת פועל לסנכרון מלא).');
-                }
-            } finally {
-                if (submitBtn) {
-                    submitBtn.disabled = false;
-                    submitBtn.textContent = 'שלח בקשה לבדיקה';
-                }
+            if (sentToServer) {
+                showToast(IS_STATIC_PREVIEW
+                    ? 'הבקשה נשמרה בהצלחה ותופיע בתיבת הבקשות!'
+                    : 'הבקשה והקבצים נשלחו בהצלחה לשרת המשותף!');
+            } else {
+                showToast('הבקשה נשמרה מקומית (בדוק שהשרת פועל לסנכרון מלא).');
             }
         });
 
