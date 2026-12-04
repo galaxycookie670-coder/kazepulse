@@ -161,20 +161,7 @@ app.put('/api/state', (req, res) => {
 
     const current = readStore();
     const nextCatalog = incomingCatalog && incomingCatalog.length > 0 ? incomingCatalog : current.catalog;
-
-    let nextRequests = current.requests;
-    if (incomingRequests) {
-        const mapById = new Map();
-        for (const r of incomingRequests) {
-            if (r && r.id) mapById.set(r.id, r);
-        }
-        for (const r of current.requests) {
-            if (r && r.id && !mapById.has(r.id)) {
-                mapById.set(r.id, r);
-            }
-        }
-        nextRequests = Array.from(mapById.values()).slice(0, 50);
-    }
+    const nextRequests = incomingRequests !== null ? incomingRequests.slice(0, 50) : current.requests;
 
     const nextStore = {
         catalog: nextCatalog,
@@ -183,6 +170,14 @@ app.put('/api/state', (req, res) => {
     };
     writeStore(nextStore);
     res.json({ ok: true, ...nextStore });
+});
+
+app.delete('/api/requests/:id', (req, res) => {
+    const reqId = String(req.params.id || '').trim();
+    const store = readStore();
+    store.requests = store.requests.filter(r => r && r.id !== reqId);
+    writeStore(store);
+    res.json({ ok: true, state: store });
 });
 
 app.post('/api/requests', (req, res) => {
