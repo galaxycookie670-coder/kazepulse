@@ -17,6 +17,11 @@ if (!fs.existsSync(UPLOADS_DIR)) {
 const MAIN_SERVER_STREAM =
     'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4';
 
+const ADMIN_EMAILS = [
+    'galaxycookie670@gmail.com',
+    'yinonkoren007@gmail.com'
+];
+
 const DEFAULT_STORE = {
     catalog: [
         {
@@ -61,6 +66,7 @@ const DEFAULT_STORE = {
         }
     ],
     requests: [],
+    users: [],
     updatedAt: new Date().toISOString()
 };
 
@@ -101,6 +107,7 @@ function readStore() {
         return {
             catalog: Array.isArray(parsed?.catalog) ? parsed.catalog : JSON.parse(JSON.stringify(DEFAULT_STORE.catalog)),
             requests: Array.isArray(parsed?.requests) ? parsed.requests : [],
+            users: Array.isArray(parsed?.users) ? parsed.users : [],
             updatedAt: parsed?.updatedAt || new Date().toISOString()
         };
     } catch (err) {
@@ -152,7 +159,157 @@ app.post('/api/upload', (req, res) => {
 });
 
 app.get('/api/state', (req, res) => {
-    res.json(readStore());
+    const store = readStore();
+    res.json({
+        catalog: store.catalog,
+        requests: store.requests,
+        updatedAt: store.updatedAt
+    });
+});
+
+app.post('/api/auth/login', (req, res) => {
+    const mode = String(req.body?.mode || 'login').trim();
+    const username = String(req.body?.username || '').trim();
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    const password = String(req.body?.password || '');
+    const avatar = String(req.body?.avatar || '').trim();
+
+    if (!username || !password) {
+        return res.status(400).json({ error: 'חובה להזין שם משתמש וסיסמה.' });
+    }
+
+    const store = readStore();
+    const existingUser = store.users.find(
+        u =>
+            String(u.username || '').trim() === username ||
+            (email && String(u.email || '').trim().toLowerCase() === email)
+    );
+
+    if (mode === 'register') {
+        if (existingUser) {
+            return res.status(409).json({ error: 'שם המשתמש או האימייל כבר קיימים במערכת. עבר למצב התחברות.' });
+        }
+        if (!email) {
+            return res.status(400).json({ error: 'בהרשמה חדשה חובה להזין אימייל.' });
+        }
+        const newUser = {
+            username,
+            email,
+            password,
+            avatar,
+            createdAt: new Date().toISOString()
+        };
+        store.users.push(newUser);
+        writeStore(store);
+        return res.status(201).json({
+            ok: true,
+            user: {
+                username: newUser.username,
+                email: newUser.email,
+                avatar: newUser.avatar,
+                isAdmin: ADMIN_EMAILS.includes(newUser.email)
+            }
+        });
+    }
+
+    if (!existingUser) {
+        return res.status(401).json({ error: 'שם המשתמש לא נמצא במערכת. אם אין לך חשבון, לחץ על "הרשמה חדשה".' });
+    }
+
+    const exactUsernameMatch = String(existingUser.username || '').trim() === username;
+    const exactPasswordMatch = String(existingUser.password || '') === password;
+    const exactEmailMatch = !email || String(existingUser.email || '').trim().toLowerCase() === email;
+
+    if (!exactUsernameMatch || !exactPasswordMatch || !exactEmailMatch) {
+        return res.status(401).json({ error: 'שם המשתמש או הסיסמה אינם תואמים בדיוק.' });
+    }
+
+    if (avatar && avatar !== existingUser.avatar) {
+        existingUser.avatar = avatar;
+        writeStore(store);
+    }
+
+    const userEmail = String(existingUser.email || email || '').trim().toLowerCase();
+    return res.json({
+        ok: true,
+        user: {
+            username: existingUser.username,
+            email: userEmail,
+            avatar: existingUser.avatar || '',
+            isAdmin: ADMIN_EMAILS.includes(userEmail)
+        }
+    });
+});
+
+app.put('/api/state', (req, res) => {
+    const incomingCatalog = Array.isArray(req.body?.catalog) ? req.body.catalog : null;
+    const incomingRequests = Array.isArray(req.body?.requests) ? req.body.requests : null;
+
+    const current = readStore();
+    const nextCatalog = incomingCatalog && incomingCatalog.length > 0 ? incomingCatalog : current.catalog;
+    const nextRequests = incomingRequests !== null ? incomingRequests.slice(0, 50) : current.requests;
+
+    const nextStore = {
+        catalog: nextCatalog,
+        requests: nextRequests,
+        users: current.users,
+        updatedAt: new Date().toISOString()
+    };
+    writeStore(nextStore);
+    res.json({ ok: true, catalog: nextStore.catalog, requests: nextStore.requests, updatedAt: nextStore.updatedAt });
+});
+
+app.delete('/api/requests/:id', (req, res) => {
+    const reqId = String(req.params.id || '').trim();
+    const store = readStore();
+    store.requests = store.requests.filter(r => r && r.id !== reqId);
+    writeStore(store);
+    res.json({ ok: true, state: { catalog: store.catalog, requests: store.requests, updatedAt: store.updatedAt } });
+});
+
+app.post('/api/requests', (req, res) => {
+    const body = req.body || {};
+    const seriesTitle = String(body.seriesTitle || body.newSeries?.title || '').trim();
+    const videoUrl = String(body.episode?.videoUrl || '').trim();
+    const requestScope = body.requestScope === 'full_series' ? 'full_series' : 'single_episode';
+    const userNote = String(body.note || '').trim();
+
+    if (!seriesTitle && !body.targetSeriesId) {
+        return res.status(400).json({ error: 'חסרים פרטי סדרה' });
+    }
+    if (videoUrl.startsWith('blob:')) {
+        return res.status(400).json({ error: 'כתובת וידאו זמנית אינה נתמכת' });
+    }
+
+    const store = readStore();
+    const requestItem = {
+        id: body.id || `req_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+        requester: String(body.requester || 'צופה').trim(),
+        requestScope,
+        note: userNote,
+        targetSeriesId: body.targetSeriesId || 'new',
+        seriesTitle,
+        newSeries: body.newSeries || null,
+        episode: {
+            number: Number(body.episode?.number) || 1,
+            title: String(body.episode?.title || '').trim(),
+            videoUrl,
+            videoMediaId: body.episode?.videoMediaId || '',
+            videoFileName: body.episode?.videoFileName || '',
+            subtitles: Array.isArray(body.episode?.subtitles) ? body.episode.subtitles.slice(0, 600) : [],
+            subtitlesEn: Array.isArray(body.episode?.subtitlesEn) ? body.episode.subtitlesEn.slice(0, 600) : []
+        },
+        createdAt: new Date().toISOString()
+    };
+
+    store.requests = [requestItem, ...store.requests.filter(r => r.id !== requestItem.id)].slice(0, 50);
+    writeStore(store);
+
+    res.status(201).json({
+        ok: true,
+        request: requestItem,
+        state: { catalog: store.catalog, requests: store.requests, updatedAt: store.updatedAt }
+    });
 });
 
 app.put('/api/state', (req, res) => {
