@@ -246,7 +246,26 @@ app.put('/api/state', (req, res) => {
     const incomingRequests = Array.isArray(req.body?.requests) ? req.body.requests : null;
 
     const current = readStore();
-    const nextCatalog = incomingCatalog && incomingCatalog.length > 0 ? incomingCatalog : current.catalog;
+    let nextCatalog = current.catalog;
+    if (incomingCatalog && incomingCatalog.length > 0) {
+        const byId = new Map();
+        for (const s of current.catalog) {
+            if (s && s.id) byId.set(s.id, s);
+        }
+        for (const inc of incomingCatalog) {
+            if (!inc) continue;
+            const prev = byId.get(inc.id);
+            const mergedEpisodes = Array.isArray(inc.episodes) && inc.episodes.length > 0
+                ? inc.episodes
+                : (prev?.episodes || []);
+            byId.set(inc.id || inc.title, {
+                ...(prev || {}),
+                ...inc,
+                episodes: mergedEpisodes
+            });
+        }
+        nextCatalog = Array.from(byId.values());
+    }
     const nextRequests = incomingRequests !== null ? incomingRequests.slice(0, 50) : current.requests;
 
     const nextStore = {
@@ -310,68 +329,6 @@ app.post('/api/requests', (req, res) => {
         request: requestItem,
         state: { catalog: store.catalog, requests: store.requests, updatedAt: store.updatedAt }
     });
-});
-
-app.put('/api/state', (req, res) => {
-    const incomingCatalog = Array.isArray(req.body?.catalog) ? req.body.catalog : null;
-    const incomingRequests = Array.isArray(req.body?.requests) ? req.body.requests : null;
-
-    const current = readStore();
-    const nextCatalog = incomingCatalog && incomingCatalog.length > 0 ? incomingCatalog : current.catalog;
-    const nextRequests = incomingRequests !== null ? incomingRequests.slice(0, 50) : current.requests;
-
-    const nextStore = {
-        catalog: nextCatalog,
-        requests: nextRequests,
-        updatedAt: new Date().toISOString()
-    };
-    writeStore(nextStore);
-    res.json({ ok: true, ...nextStore });
-});
-
-app.delete('/api/requests/:id', (req, res) => {
-    const reqId = String(req.params.id || '').trim();
-    const store = readStore();
-    store.requests = store.requests.filter(r => r && r.id !== reqId);
-    writeStore(store);
-    res.json({ ok: true, state: store });
-});
-
-app.post('/api/requests', (req, res) => {
-    const body = req.body || {};
-    const seriesTitle = String(body.seriesTitle || body.newSeries?.title || '').trim();
-    const videoUrl = String(body.episode?.videoUrl || '').trim();
-
-    if (!seriesTitle && !body.targetSeriesId) {
-        return res.status(400).json({ error: 'חסרים פרטי סדרה' });
-    }
-    if (!videoUrl || videoUrl.startsWith('blob:')) {
-        return res.status(400).json({ error: 'חסר קישור וידאו תקין' });
-    }
-
-    const store = readStore();
-    const requestItem = {
-        id: body.id || `req_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
-        requester: String(body.requester || 'צופה').trim(),
-        targetSeriesId: body.targetSeriesId || 'new',
-        seriesTitle,
-        newSeries: body.newSeries || null,
-        episode: {
-            number: Number(body.episode?.number) || 1,
-            title: String(body.episode?.title || '').trim(),
-            videoUrl,
-            videoMediaId: body.episode?.videoMediaId || '',
-            videoFileName: body.episode?.videoFileName || '',
-            subtitles: Array.isArray(body.episode?.subtitles) ? body.episode.subtitles.slice(0, 600) : [],
-            subtitlesEn: Array.isArray(body.episode?.subtitlesEn) ? body.episode.subtitlesEn.slice(0, 600) : []
-        },
-        createdAt: new Date().toISOString()
-    };
-
-    store.requests = [requestItem, ...store.requests.filter(r => r.id !== requestItem.id)].slice(0, 50);
-    writeStore(store);
-
-    res.status(201).json({ ok: true, request: requestItem, state: store });
 });
 
 app.listen(PORT, '0.0.0.0', () => {
