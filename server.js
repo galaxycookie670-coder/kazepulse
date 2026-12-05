@@ -18,49 +18,9 @@ const ADMIN_EMAILS = [
     'yinonkoren007@gmail.com'
 ];
 
+// מבנה נתונים התחלתי מינימלי בלבד — הקטלוג, העונות והפרקים נשמרים ומנוהלים ב-data.json וב-catalog_snapshot.json
 const DEFAULT_STORE = {
-    catalog: [
-        {
-            id: 'jujutsu-kaisen',
-            title: "ג'וג'וטסו קאיסן",
-            genre: 'אקשן',
-            cover: 'https://cdn.myanimelist.net/images/anime/1171/109222l.jpg',
-            description: 'סדרה אקשן ועל-טבעי על עולם הקללות והשליחים הנלחמים בהן.',
-            episodes: [
-                { number: 1, title: 'ריומן סוקונה', videoUrl: MAIN_SERVER_STREAM, subtitles: [], subtitlesEn: [] }
-            ]
-        },
-        {
-            id: 'frieren',
-            title: 'פרירן: מעבר לסוף המסע',
-            genre: 'פנטזיה',
-            cover: 'https://cdn.myanimelist.net/images/anime/1015/138006l.jpg',
-            description: 'מסע פנטזיה רגשי ושקט של אלפית המגלה מחדש את משמעות הזמן והחברות.',
-            episodes: [
-                { number: 1, title: 'סוף ההרפתקה', videoUrl: MAIN_SERVER_STREAM, subtitles: [], subtitlesEn: [] }
-            ]
-        },
-        {
-            id: 'rezero',
-            title: 'Re:ZERO',
-            genre: 'איסקאי',
-            cover: 'https://cdn.myanimelist.net/images/anime/1522/128039l.jpg',
-            description: 'נאטסוקי סובארו מזומן לעולם פנטזיה ומגלה כוח שמחזיר אותו לאחור לאחר המוות.',
-            episodes: [
-                { number: 1, title: 'הסוף של ההתחלה והתחלה של הסוף', videoUrl: MAIN_SERVER_STREAM, subtitles: [], subtitlesEn: [] }
-            ]
-        },
-        {
-            id: 'vinland-saga',
-            title: 'סאגת וינלנד',
-            genre: 'דרמה',
-            cover: 'https://cdn.myanimelist.net/images/anime/1500/103005l.jpg',
-            description: 'דרמה היסטורית עמוקה על נקמה, חירות וחיפוש אחר שלום בעולם אלים.',
-            episodes: [
-                { number: 1, title: 'במקום אחר', videoUrl: MAIN_SERVER_STREAM, subtitles: [], subtitlesEn: [] }
-            ]
-        }
-    ],
+    catalog: [],
     requests: [],
     users: [],
     views: {
@@ -108,6 +68,7 @@ function normalizeCatalogSeriesList(rawList) {
         const rawEps = Array.isArray(s?.episodes) ? s.episodes : [];
         const episodes = rawEps.map((ep, eIdx) => ({
             ...ep,
+            season: Math.max(1, Number(ep?.season) || 1),
             number: Number(ep?.number) > 0 ? Number(ep.number) : eIdx + 1,
             title: String(ep?.title || '').trim(),
             videoUrl: String(ep?.videoUrl || MAIN_SERVER_STREAM).trim() || MAIN_SERVER_STREAM,
@@ -141,22 +102,28 @@ function mergeTwoCatalogLists(baseCatalog, overlayCatalog) {
         const incTitleKey = String(inc.title || '').trim().toLowerCase();
         const prev = (incId && byId.get(incId)) || (incTitleKey && byTitle.get(incTitleKey)) || null;
 
-        const epByNum = new Map();
+        const epBySeasonNum = new Map();
         for (const pEp of (prev?.episodes || [])) {
-            if (pEp) epByNum.set(Number(pEp.number) || 1, pEp);
+            if (!pEp) continue;
+            const sNum = Math.max(1, Number(pEp.season) || 1);
+            const eNum = Number(pEp.number) || 1;
+            epBySeasonNum.set(`${sNum}:${eNum}`, { ...pEp, season: sNum, number: eNum });
         }
         for (const nEp of (inc.episodes || [])) {
             if (!nEp) continue;
+            const sNum = Math.max(1, Number(nEp.season) || 1);
             const num = Number(nEp.number) || 1;
-            const oldEp = epByNum.get(num);
+            const key = `${sNum}:${num}`;
+            const oldEp = epBySeasonNum.get(key);
             const incUrl = String(nEp.videoUrl || '').trim();
             const oldUrl = String(oldEp?.videoUrl || '').trim();
             const hasRealNewUrl = Boolean(incUrl && incUrl !== MAIN_SERVER_STREAM && !incUrl.startsWith('blob:') && !incUrl.startsWith('data:'));
             const hasRealOldUrl = Boolean(oldUrl && oldUrl !== MAIN_SERVER_STREAM && !oldUrl.startsWith('blob:') && !oldUrl.startsWith('data:'));
 
-            epByNum.set(num, {
+            epBySeasonNum.set(key, {
                 ...(oldEp || {}),
                 ...nEp,
+                season: sNum,
                 number: num,
                 title: String(nEp.title || oldEp?.title || '').trim(),
                 videoUrl: hasRealNewUrl ? incUrl : (hasRealOldUrl ? oldUrl : (incUrl && !incUrl.startsWith('blob:') ? incUrl : MAIN_SERVER_STREAM)),
@@ -165,7 +132,10 @@ function mergeTwoCatalogLists(baseCatalog, overlayCatalog) {
             });
         }
 
-        const mergedEpisodes = Array.from(epByNum.values()).sort((a, b) => (Number(a.number) || 1) - (Number(b.number) || 1));
+        const mergedEpisodes = Array.from(epBySeasonNum.values()).sort((a, b) => {
+            const seasonDiff = (Number(a.season) || 1) - (Number(b.season) || 1);
+            return seasonDiff !== 0 ? seasonDiff : (Number(a.number) || 1) - (Number(b.number) || 1);
+        });
         const mergedSeries = {
             ...(prev || {}),
             ...inc,
@@ -223,7 +193,7 @@ function readStore() {
     try {
         const snapshotCatalog = readSnapshotCatalog();
         if (!fs.existsSync(DATA_FILE)) {
-            const initialCatalog = mergeTwoCatalogLists(DEFAULT_STORE.catalog, snapshotCatalog);
+            const initialCatalog = mergeTwoCatalogLists([], snapshotCatalog);
             const initialStore = {
                 ...DEFAULT_STORE,
                 catalog: initialCatalog,
@@ -233,9 +203,7 @@ function readStore() {
             return JSON.parse(JSON.stringify(initialStore));
         }
         const parsed = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
-        const rawCatalog = Array.isArray(parsed?.catalog) && parsed.catalog.length > 0
-            ? parsed.catalog
-            : JSON.parse(JSON.stringify(DEFAULT_STORE.catalog));
+        const rawCatalog = Array.isArray(parsed?.catalog) ? parsed.catalog : [];
         const normalizedCatalog = mergeTwoCatalogLists(rawCatalog, snapshotCatalog);
 
         return {
@@ -252,7 +220,7 @@ function readStore() {
         };
     } catch (err) {
         console.error('Error reading data.json:', err);
-        const fallbackCatalog = mergeTwoCatalogLists(DEFAULT_STORE.catalog, readSnapshotCatalog());
+        const fallbackCatalog = mergeTwoCatalogLists([], readSnapshotCatalog());
         return {
             ...JSON.parse(JSON.stringify(DEFAULT_STORE)),
             catalog: fallbackCatalog
@@ -265,13 +233,13 @@ function writeStore(store) {
         const currentOnDisk = fs.existsSync(DATA_FILE)
             ? JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'))
             : null;
-        const diskCatalog = Array.isArray(currentOnDisk?.catalog) ? currentOnDisk.catalog : DEFAULT_STORE.catalog;
+        const diskCatalog = Array.isArray(currentOnDisk?.catalog) ? currentOnDisk.catalog : [];
         const snapshotCatalog = readSnapshotCatalog();
         const baselineCatalog = mergeTwoCatalogLists(diskCatalog, snapshotCatalog);
-        const incomingCatalogList = Array.isArray(store?.catalog) && store.catalog.length > 0
-            ? store.catalog
+        const incomingCatalogList = Array.isArray(store?.catalog)
+            ? mergeTwoCatalogLists(baselineCatalog, store.catalog)
             : baselineCatalog;
-        const safeCatalog = mergeTwoCatalogLists(baselineCatalog, incomingCatalogList);
+        const safeCatalog = incomingCatalogList;
         const safeRequests = Array.isArray(store?.requests)
             ? store.requests
             : (Array.isArray(currentOnDisk?.requests) ? currentOnDisk.requests : []);
@@ -308,12 +276,7 @@ function writeStore(store) {
 }
 
 function isDefaultSeedSeries(series) {
-    if (!series) return false;
-    return DEFAULT_STORE.catalog.some(
-        def =>
-            String(def.id).trim() === String(series.id || '').trim() ||
-            String(def.title).trim().toLowerCase() === String(series.title || '').trim().toLowerCase()
-    );
+    return false;
 }
 
 function buildCatalogAnalytics(store) {
@@ -337,15 +300,18 @@ function buildCatalogAnalytics(store) {
     for (const series of catalogList) {
         const eps = Array.isArray(series.episodes) ? series.episodes : [];
         eps.forEach((ep, idx) => {
+            const seasonNum = Math.max(1, Number(ep?.season) || 1);
             const epNum = Number(ep?.number) || idx + 1;
-            const key = `${series.id}:${epNum}`;
-            const views = Number(epViewsMap[key]) || 0;
+            const key = `${series.id}:s${seasonNum}:e${epNum}`;
+            const legacyKey = `${series.id}:${epNum}`;
+            const views = Number(epViewsMap[key]) || (seasonNum === 1 ? Number(epViewsMap[legacyKey]) || 0 : 0);
             allEpisodesRanked.push({
                 key,
                 seriesId: series.id,
                 seriesTitle: series.title,
                 genre: series.genre || 'אקשן',
                 episodeIndex: idx,
+                season: seasonNum,
                 episodeNumber: epNum,
                 episodeTitle: ep.title || `פרק ${epNum}`,
                 views
@@ -469,6 +435,7 @@ app.get('/api/analytics', (req, res) => {
 
 app.post('/api/views', (req, res) => {
     const seriesId = String(req.body?.seriesId || '').trim();
+    const seasonNumber = Math.max(1, Number(req.body?.season) || 1);
     const episodeNumber = Math.max(1, Number(req.body?.episodeNumber) || 1);
 
     if (!seriesId) {
@@ -480,7 +447,7 @@ app.post('/api/views', (req, res) => {
         s => String(s.id).trim() === seriesId || String(s.title).trim() === seriesId
     );
     const canonicalSeriesId = matchedSeries ? matchedSeries.id : seriesId;
-    const epKey = `${canonicalSeriesId}:${episodeNumber}`;
+    const epKey = `${canonicalSeriesId}:s${seasonNumber}:e${episodeNumber}`;
 
     store.views.seriesViews[canonicalSeriesId] = (Number(store.views.seriesViews[canonicalSeriesId]) || 0) + 1;
     store.views.episodeViews[epKey] = (Number(store.views.episodeViews[epKey]) || 0) + 1;
@@ -491,6 +458,7 @@ app.post('/api/views', (req, res) => {
     res.json({
         ok: true,
         seriesId: canonicalSeriesId,
+        season: seasonNumber,
         episodeNumber,
         episodeViews: store.views.episodeViews[epKey],
         seriesViews: store.views.seriesViews[canonicalSeriesId],
@@ -651,6 +619,7 @@ app.post('/api/requests', (req, res) => {
         seriesTitle,
         newSeries: body.newSeries || null,
         episode: {
+            season: Math.max(1, Number(body.episode?.season) || 1),
             number: Number(body.episode?.number) || 1,
             title: String(body.episode?.title || '').trim(),
             videoUrl,
