@@ -154,8 +154,27 @@ function readStore() {
 
 function writeStore(store) {
     try {
+        const currentOnDisk = fs.existsSync(DATA_FILE)
+            ? JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'))
+            : null;
+        const safeCatalog = Array.isArray(store?.catalog) && store.catalog.length > 0
+            ? store.catalog
+            : (Array.isArray(currentOnDisk?.catalog) ? currentOnDisk.catalog : DEFAULT_STORE.catalog);
+        const safeRequests = Array.isArray(store?.requests)
+            ? store.requests
+            : (Array.isArray(currentOnDisk?.requests) ? currentOnDisk.requests : []);
+        const safeUsers = Array.isArray(store?.users) && store.users.length > 0
+            ? store.users
+            : (Array.isArray(currentOnDisk?.users) ? currentOnDisk.users : []);
+        const safeViews = store?.views && typeof store.views === 'object'
+            ? store.views
+            : (currentOnDisk?.views || { seriesViews: {}, episodeViews: {} });
+
         const nextData = {
-            ...(store && typeof store === 'object' ? store : DEFAULT_STORE),
+            catalog: safeCatalog,
+            requests: safeRequests,
+            users: safeUsers,
+            views: safeViews,
             updatedAt: new Date().toISOString()
         };
         const serialized = JSON.stringify(nextData, null, 2);
@@ -471,13 +490,15 @@ app.put('/api/state', (req, res) => {
                 if (!nEp) continue;
                 const num = Number(nEp.number) || 1;
                 const oldEp = epByNum.get(num);
-                const hasRealNewUrl = nEp.videoUrl && nEp.videoUrl !== MAIN_SERVER_STREAM;
-                const hasRealOldUrl = oldEp?.videoUrl && oldEp.videoUrl !== MAIN_SERVER_STREAM;
+                const incUrl = String(nEp.videoUrl || '').trim();
+                const oldUrl = String(oldEp?.videoUrl || '').trim();
+                const hasRealNewUrl = Boolean(incUrl && incUrl !== MAIN_SERVER_STREAM && !incUrl.startsWith('blob:') && !incUrl.startsWith('data:'));
+                const hasRealOldUrl = Boolean(oldUrl && oldUrl !== MAIN_SERVER_STREAM && !oldUrl.startsWith('blob:') && !oldUrl.startsWith('data:'));
                 epByNum.set(num, {
                     ...(oldEp || {}),
                     ...nEp,
                     number: num,
-                    videoUrl: hasRealNewUrl ? nEp.videoUrl : (hasRealOldUrl ? oldEp.videoUrl : (nEp.videoUrl || MAIN_SERVER_STREAM)),
+                    videoUrl: hasRealNewUrl ? incUrl : (hasRealOldUrl ? oldUrl : (incUrl && !incUrl.startsWith('blob:') ? incUrl : MAIN_SERVER_STREAM)),
                     subtitles: Array.isArray(nEp.subtitles) && nEp.subtitles.length > 0 ? nEp.subtitles : (oldEp?.subtitles || []),
                     subtitlesEn: Array.isArray(nEp.subtitlesEn) && nEp.subtitlesEn.length > 0 ? nEp.subtitlesEn : (oldEp?.subtitlesEn || [])
                 });
