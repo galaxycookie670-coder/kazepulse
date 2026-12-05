@@ -167,6 +167,7 @@
 </head>
 <body class="min-h-screen flex flex-col selection:bg-purple-600 selection:text-white">
 
+    <!-- סרגל עליון ראשי -->
     <header class="sticky top-0 z-40 backdrop-blur-xl bg-[#080a10]/90 border-b border-slate-800/80">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
             <button id="goHomeBtn" type="button" class="flex items-center gap-3 text-right group focus:outline-none">
@@ -177,7 +178,7 @@
                     <h1 class="text-xl font-black tracking-tight bg-gradient-to-l from-white via-purple-200 to-cyan-300 bg-clip-text text-transparent">
                         KazePulse
                     </h1>
-                    <p class="text-[11px] text-slate-400">סטרימינג אנימה, היסטוריית פרקים וגיבוי קל</p>
+                    <p class="text-[11px] text-slate-400">סטרימינג אנימה, עונות, היסטוריית פרקים וגיבוי קל</p>
                 </div>
             </button>
 
@@ -243,6 +244,7 @@
         </div>
     </header>
 
+    <!-- חלון התחברות / הרשמה -->
     <div id="authModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
         <div class="bg-[#111522] border border-slate-700/80 rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-5 my-auto">
             <div class="flex items-center justify-between border-b border-slate-800 pb-3">
@@ -328,6 +330,7 @@
         </div>
     </div>
 
+    <!-- תצוגת קטלוג סדרות -->
     <main id="catalogView" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
         <section id="heroSection" class="relative rounded-2xl overflow-hidden border border-slate-800/90 bg-slate-900 min-h-[240px] sm:min-h-[290px] flex items-end p-6 sm:p-8 shadow-2xl">
@@ -342,7 +345,7 @@
                 </div>
                 <h2 id="heroTitle" class="text-2xl sm:text-4xl font-black text-white leading-tight">ג'וג'וטסו קאיסן</h2>
                 <p id="heroDesc" class="text-xs sm:text-sm text-slate-300 line-clamp-2 leading-relaxed">
-                    הפעל פרק ישירות בנגן המובנה (כולל Abyss, YouTube ו-MP4) עם שמירת מיקום עצירה, היסטוריית פרקים וגיבוי קל.
+                    הפעל פרק ישירות בנגן המובנה (כולל Abyss, YouTube ו-MP4) עם מעבר בין עונות, שמירת מיקום עצירה, היסטוריית פרקים וגיבוי קל.
                 </p>
                 <div class="pt-2 flex flex-wrap items-center gap-3">
                     <button id="heroWatchBtn" type="button" class="flex items-center gap-2 bg-white hover:bg-slate-200 text-slate-950 font-black text-xs sm:text-sm px-5 py-2.5 rounded-xl transition-all shadow-lg">
@@ -460,6 +463,7 @@
         <section id="seriesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"></section>
     </main>
 
+    <!-- תצוגת נגן צפייה -->
     <section id="playerView" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <button id="backToCatalogBtn" type="button" class="flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-300 hover:text-white bg-slate-900 hover:bg-slate-800 border border-slate-800 px-3.5 py-2 rounded-xl transition-colors">
@@ -605,6 +609,7 @@
                 <div class="bg-[#111522] border border-slate-800/90 rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
                     <div class="space-y-1">
                         <div class="flex flex-wrap items-center gap-2">
+                            <span id="nowPlayingSeasonBadge" class="bg-purple-500/20 text-purple-200 border border-purple-500/35 text-xs font-bold px-2.5 py-0.5 rounded-md">עונה 1</span>
                             <span id="nowPlayingEpBadge" class="bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 text-xs font-bold px-2.5 py-0.5 rounded-md">פרק 1</span>
                             <span id="nowPlayingGenre" class="text-xs text-slate-400">אקשן • פנטזיה</span>
                             <span id="savedResumeBadge" class="hidden text-[11px] bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-md font-bold">נשמר בזיכרון</span>
@@ -623,14 +628,16 @@
 
             <aside class="lg:col-span-4 bg-[#111522] border border-slate-800/90 rounded-2xl p-4 space-y-3">
                 <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
-                    <h3 class="text-sm font-black text-white">רשימת פרקים</h3>
-                    <span id="sidebarEpCount" class="text-xs text-slate-400">פרק 1</span>
+                    <h3 class="text-sm font-black text-white">עונות ופרקים</h3>
+                    <span id="sidebarEpCount" class="text-xs text-slate-400">עונה 1 • פרק 1</span>
                 </div>
-                <div id="playerEpisodesList" class="space-y-2 max-h-[460px] overflow-y-auto pl-1"></div>
+                <div id="playerSeasonsBar" class="flex flex-wrap items-center gap-1.5"></div>
+                <div id="playerEpisodesList" class="space-y-2 max-h-[430px] overflow-y-auto pl-1"></div>
             </aside>
         </div>
     </section>
 
+    <!-- חלון בקשת סדרה או פרק חדש -->
     <div id="addMediaModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
         <div class="bg-[#111522] border border-slate-700/80 rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-5 my-auto">
             <div class="flex items-center justify-between border-b border-slate-800 pb-3">
@@ -650,7 +657,7 @@
 
             <form id="addMediaForm" class="space-y-4 text-xs sm:text-sm">
                 <div id="viewerRequestBanner" class="rounded-xl bg-cyan-950/40 border border-cyan-500/30 p-3 text-xs text-cyan-200 leading-relaxed">
-                    <strong class="font-black text-cyan-300">מצב צופה:</strong> אין צורך להעלות קובץ וידאו או קישור. בחר סדרה חדשה או קיימת וכתוב איזה פרק תרצה שנעלה לשרת!
+                    <strong class="font-black text-cyan-300">מצב צופה:</strong> אין צורך להעלות קובץ וידאו או קישור. בחר סדרה חדשה או קיימת וכתוב איזו עונה ואיזה פרק תרצה שנעלה!
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -701,14 +708,18 @@
                     </div>
                 </div>
 
-                <div id="episodeDetailsRow" class="grid grid-cols-3 gap-3">
+                <div id="episodeDetailsRow" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
                     <div>
-                        <label class="block text-slate-300 font-bold mb-1">מספר פרק</label>
-                        <input id="episodeNumberInput" type="number" min="1" value="1" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white">
+                        <label class="block text-slate-300 font-bold mb-1">מספר עונה *</label>
+                        <input id="seasonNumberInput" type="number" min="1" value="1" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white">
                     </div>
-                    <div class="col-span-2">
+                    <div>
+                        <label class="block text-slate-300 font-bold mb-1">מספר פרק *</label>
+                        <input id="episodeNumberInput" type="number" min="1" value="1" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white">
+                    </div>
+                    <div class="sm:col-span-2">
                         <label class="block text-slate-300 font-bold mb-1">כותרת הפרק / הערה לצוות</label>
-                        <input id="episodeTitleInput" type="text" placeholder="לדוגמה: אשמח לעונה 1 מתורגמת" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white">
+                        <input id="episodeTitleInput" type="text" placeholder="לדוגמה: אשמח לעונה 2 מתורגמת" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white">
                     </div>
                 </div>
 
@@ -757,6 +768,7 @@
         </div>
     </div>
 
+    <!-- חלון ניהול ובדיקת בקשות למנהל -->
     <div id="moderationModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
         <div class="bg-[#111522] border border-slate-700/80 rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl space-y-4 my-auto">
             <div class="flex items-center justify-between border-b border-slate-800 pb-3">
@@ -766,7 +778,7 @@
                     </div>
                     <div>
                         <h3 class="text-lg font-black text-white">בקשות פרקים לבדיקה, עריכה ואישור</h3>
-                        <p class="text-[11px] text-slate-400">ערוך או השלם כתוביות באנגלית, קבצי וידאו ותמונה ופרטי פרק ואז אשר לפרסום</p>
+                        <p class="text-[11px] text-slate-400">ערוך או השלם עונה, פרק, כתוביות, קובץ וידאו ותמונה ואז אשר לפרסום</p>
                     </div>
                 </div>
                 <div class="flex items-center gap-1.5">
@@ -783,6 +795,7 @@
         </div>
     </div>
 
+    <!-- התראה צפה -->
     <div id="toastNotification" class="hidden fixed bottom-5 left-5 z-50 bg-slate-900/95 border border-cyan-500/40 text-white px-4 py-2.5 rounded-xl shadow-2xl text-xs font-bold flex items-center gap-2.5">
         <i class="fa-solid fa-circle-check text-cyan-400"></i>
         <span id="toastText">נשמר בהצלחה</span>
@@ -831,7 +844,8 @@
                 cover: 'https://cdn.myanimelist.net/images/anime/1171/109222l.jpg',
                 description: 'סדרה אקשן ועל-טבעי על עולם הקללות והשליחים הנלחמים בהן.',
                 episodes: [
-                    { number: 1, title: 'ריומן סוקונה', videoUrl: MAIN_SERVER_STREAM, subtitles: [], subtitlesEn: [] }
+                    { season: 1, number: 1, title: 'ריומן סוקונה', videoUrl: MAIN_SERVER_STREAM, subtitles: [], subtitlesEn: [] },
+                    { season: 2, number: 1, title: 'התחלה חדשה', videoUrl: MAIN_SERVER_STREAM, subtitles: [], subtitlesEn: [] }
                 ]
             },
             {
@@ -841,7 +855,7 @@
                 cover: 'https://cdn.myanimelist.net/images/anime/1015/138006l.jpg',
                 description: 'מסע פנטזיה רגשי ושקט של אלפית המגלה מחדש את משמעות הזמן והחברות.',
                 episodes: [
-                    { number: 1, title: 'סוף ההרפתקה', videoUrl: MAIN_SERVER_STREAM, subtitles: [], subtitlesEn: [] }
+                    { season: 1, number: 1, title: 'סוף ההרפתקה', videoUrl: MAIN_SERVER_STREAM, subtitles: [], subtitlesEn: [] }
                 ]
             },
             {
@@ -851,7 +865,7 @@
                 cover: 'https://cdn.myanimelist.net/images/anime/1522/128039l.jpg',
                 description: 'נאטסוקי סובארו מזומן לעולם פנטזיה ומגלה כוח שמחזיר אותו לאחור לאחר המוות.',
                 episodes: [
-                    { number: 1, title: 'הסוף של ההתחלה והתחלה של הסוף', videoUrl: MAIN_SERVER_STREAM, subtitles: [], subtitlesEn: [] }
+                    { season: 1, number: 1, title: 'הסוף של ההתחלה והתחלה של הסוף', videoUrl: MAIN_SERVER_STREAM, subtitles: [], subtitlesEn: [] }
                 ]
             },
             {
@@ -861,7 +875,7 @@
                 cover: 'https://cdn.myanimelist.net/images/anime/1500/103005l.jpg',
                 description: 'דרמה היסטורית עמוקה על נקמה, חירות וחיפוש אחר שלום בעולם אלים.',
                 episodes: [
-                    { number: 1, title: 'במקום אחר', videoUrl: MAIN_SERVER_STREAM, subtitles: [], subtitlesEn: [] }
+                    { season: 1, number: 1, title: 'במקום אחר', videoUrl: MAIN_SERVER_STREAM, subtitles: [], subtitlesEn: [] }
                 ]
             },
             {
@@ -871,7 +885,7 @@
                 cover: 'https://cdn.myanimelist.net/images/anime/10/47347l.jpg',
                 description: 'האנושות מסתתרת מאחורי חומות ענק מפני טיטאנים טורפים עד שיום אחד הכל נשבר.',
                 episodes: [
-                    { number: 1, title: 'לך, בעוד 2000 שנה', videoUrl: MAIN_SERVER_STREAM, subtitles: [], subtitlesEn: [] }
+                    { season: 1, number: 1, title: 'לך, בעוד 2000 שנה', videoUrl: MAIN_SERVER_STREAM, subtitles: [], subtitlesEn: [] }
                 ]
             },
             {
@@ -881,7 +895,7 @@
                 cover: 'https://cdn.myanimelist.net/images/anime/1286/99889l.jpg',
                 description: 'טאנג׳ירו יוצא למסע מסוכן להפוך את אחותו חזרה לאנושית ולהילחם בשדים.',
                 episodes: [
-                    { number: 1, title: 'אכזריות', videoUrl: MAIN_SERVER_STREAM, subtitles: [], subtitlesEn: [] }
+                    { season: 1, number: 1, title: 'אכזריות', videoUrl: MAIN_SERVER_STREAM, subtitles: [], subtitlesEn: [] }
                 ]
             },
             {
@@ -891,7 +905,7 @@
                 cover: 'https://cdn.myanimelist.net/images/anime/1530/117776l.jpg',
                 description: 'הזדמנות שנייה לחיים מלאים בעולם קסום ומלא הרפתקאות לאחר טרגדיה בעולם הקודם.',
                 episodes: [
-                    { number: 1, title: 'המובטל מתגלגל לעולם אחר', videoUrl: MAIN_SERVER_STREAM, subtitles: [], subtitlesEn: [] }
+                    { season: 1, number: 1, title: 'המובטל מתגלגל לעולם אחר', videoUrl: MAIN_SERVER_STREAM, subtitles: [], subtitlesEn: [] }
                 ]
             },
             {
@@ -901,7 +915,7 @@
                 cover: 'https://cdn.myanimelist.net/images/anime/10/18793l.jpg',
                 description: 'רופא מנתח מציל ילד ומגלה שנים מאוחר יותר שהילד הפך לרוצח מניפולטיבי ומסוכן.',
                 episodes: [
-                    { number: 1, title: 'הר-הר', videoUrl: MAIN_SERVER_STREAM, subtitles: [], subtitlesEn: [] }
+                    { season: 1, number: 1, title: 'הר-הר', videoUrl: MAIN_SERVER_STREAM, subtitles: [], subtitlesEn: [] }
                 ]
             }
         ];
@@ -1054,10 +1068,11 @@
             }
         }
 
-        async function incrementEpisodeViewCount(seriesId, episodeNumber) {
+        async function incrementEpisodeViewCount(seriesId, episodeNumber, season = 1) {
             if (!seriesId) return;
-            const epNum = Number(episodeNumber) || 1;
-            const key = `${seriesId}:${epNum}`;
+            const sNum = Math.max(1, Number(season) || 1);
+            const epNum = Math.max(1, Number(episodeNumber) || 1);
+            const key = `${seriesId}:s${sNum}:e${epNum}`;
             const counts = loadEpisodeViewCounts();
             counts[key] = (Number(counts[key]) || 0) + 1;
             safeSetItem(VIEW_COUNTS_STORAGE_KEY, JSON.stringify(counts));
@@ -1067,14 +1082,12 @@
                     const res = await fetch(`${window.location.origin}/api/views`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ seriesId, episodeNumber: epNum })
+                        body: JSON.stringify({ seriesId, season: sNum, episodeNumber: epNum })
                     });
                     if (res.ok) {
                         const data = await res.json();
-                        if (typeof data?.episodeViews === 'number') {
-                            const updatedCounts = loadEpisodeViewCounts();
-                            updatedCounts[key] = data.episodeViews;
-                            safeSetItem(VIEW_COUNTS_STORAGE_KEY, JSON.stringify(updatedCounts));
+                        if (data?.views?.episodeViews && typeof data.views.episodeViews === 'object') {
+                            safeSetItem(VIEW_COUNTS_STORAGE_KEY, JSON.stringify(data.views.episodeViews));
                         }
                     }
                 } catch (err) {
@@ -1201,15 +1214,24 @@
             if (!Array.isArray(savedList) || !savedList.length) {
                 return JSON.parse(JSON.stringify(DEFAULT_CATALOG));
             }
-            const merged = savedList.map(item => ({
-                ...item,
-                episodes: Array.isArray(item.episodes)
-                    ? item.episodes.map(ep => ({
-                        ...ep,
-                        videoUrl: sanitizeVideoLink(ep.videoUrl)
-                    }))
-                    : []
-            }));
+            const merged = savedList
+                .filter(item => item && typeof item === 'object')
+                .map((item, idx) => ({
+                    ...item,
+                    id: String(item.id || `series_${idx + 1}`).trim(),
+                    title: String(item.title || `סדרה ${idx + 1}`).trim(),
+                    genre: String(item.genre || 'אקשן').trim(),
+                    description: String(item.description || 'סדרת אנימה לצפייה ישירה ב-KazePulse.').trim(),
+                    episodes: Array.isArray(item.episodes)
+                        ? item.episodes.map((ep, epIdx) => ({
+                            ...ep,
+                            season: Math.max(1, Number(ep?.season) || 1),
+                            number: Math.max(1, Number(ep?.number) || epIdx + 1),
+                            title: String(ep?.title || '').trim(),
+                            videoUrl: sanitizeVideoLink(ep?.videoUrl)
+                        }))
+                        : []
+                }));
             for (const defSeries of DEFAULT_CATALOG) {
                 const existing = merged.find(s => s.id === defSeries.id || s.title === defSeries.title);
                 if (!existing) {
@@ -1218,7 +1240,7 @@
                     existing.episodes = JSON.parse(JSON.stringify(defSeries.episodes));
                 }
             }
-            return merged;
+            return merged.length > 0 ? merged : JSON.parse(JSON.stringify(DEFAULT_CATALOG));
         }
 
         function loadInitialCatalog() {
@@ -1294,6 +1316,7 @@
                             ? ep.videoUrl
                             : MAIN_SERVER_STREAM;
                         return {
+                            season: Math.max(1, Number(ep.season) || 1),
                             number: ep.number,
                             title: ep.title || '',
                             videoUrl: safeEpUrl,
@@ -1330,6 +1353,7 @@
                     seriesTitle: req.seriesTitle || '',
                     newSeries: cleanNewSeries,
                     episode: {
+                        season: Math.max(1, Number(req.episode?.season) || 1),
                         number: req.episode?.number || 1,
                         title: req.episode?.title || '',
                         videoUrl: cleanVideoUrl,
@@ -1449,8 +1473,10 @@
 
         let userSession = loadSavedSession();
         let draftAvatarDataUrl = userSession.avatar || '';
-        let pendingEmailCode = '';
         let catalog = loadInitialCatalog();
+        if (!Array.isArray(catalog) || catalog.length === 0) {
+            catalog = JSON.parse(JSON.stringify(DEFAULT_CATALOG));
+        }
         let episodeRequests = loadInitialRequests();
         let watchHistory = loadInitialWatchHistory();
         let secondaryHistory = loadInitialSecondaryHistory();
@@ -1460,6 +1486,7 @@
         let currentSearchQuery = '';
         let currentSortMode = 'default';
         let activeSeriesId = null;
+        let activeSeasonNumber = 1;
         let activeEpisodeIndex = 0;
         let lastHistoryPersistSec = 0;
         let editingRequestId = null;
@@ -1561,7 +1588,7 @@
             if (addModalHeaderSubtitle) {
                 addModalHeaderSubtitle.textContent = isAdmin
                     ? 'מצב עורך פעיל: ניתן לצרף קובץ וידאו, קישור Abyss/MP4 וכתוביות'
-                    : 'בחר סדרה חדשה או קיימת וכתוב איזה פרק תרצה שנעלה עבורך';
+                    : 'בחר סדרה חדשה או קיימת וכתוב איזו עונה ואיזה פרק תרצה שנעלה עבורך';
             }
 
             if (!isAdmin) {
@@ -1600,12 +1627,19 @@
                         const srvEps = Array.isArray(sSrv.episodes) ? sSrv.episodes : [];
                         const mergedEps = [...srvEps];
                         for (const locEp of localMatch.episodes) {
-                            const existsInServer = mergedEps.some(e => Number(e.number) === Number(locEp.number));
+                            const locSeason = Math.max(1, Number(locEp.season) || 1);
+                            const existsInServer = mergedEps.some(e =>
+                                Math.max(1, Number(e.season) || 1) === locSeason &&
+                                Number(e.number) === Number(locEp.number)
+                            );
                             if (!existsInServer) {
-                                mergedEps.push(locEp);
+                                mergedEps.push({ ...locEp, season: locSeason });
                             }
                         }
-                        mergedEps.sort((a, b) => (Number(a.number) || 1) - (Number(b.number) || 1));
+                        mergedEps.sort((a, b) => {
+                            const sDiff = Math.max(1, Number(a.season) || 1) - Math.max(1, Number(b.season) || 1);
+                            return sDiff !== 0 ? sDiff : (Number(a.number) || 1) - (Number(b.number) || 1);
+                        });
                         return {
                             ...sSrv,
                             episodes: mergedEps
@@ -1620,6 +1654,9 @@
                         renderPlayerEpisodesSidebar(activeSeries);
                     }
                 }
+            } else if (!Array.isArray(catalog) || catalog.length === 0) {
+                catalog = JSON.parse(JSON.stringify(DEFAULT_CATALOG));
+                renderCatalog();
             }
             if (remote?.views?.episodeViews && typeof remote.views.episodeViews === 'object') {
                 safeSetItem(VIEW_COUNTS_STORAGE_KEY, JSON.stringify(remote.views.episodeViews));
@@ -1647,13 +1684,16 @@
         function pushToSecondaryHistory(entry) {
             if (!entry || !entry.seriesId) return;
             const duplicateIdx = secondaryHistory.findIndex(
-                item => item.seriesId === entry.seriesId && Number(item.episodeNumber) === Number(entry.episodeNumber)
+                item => item.seriesId === entry.seriesId &&
+                    Math.max(1, Number(item.season) || 1) === Math.max(1, Number(entry.season) || 1) &&
+                    Number(item.episodeNumber) === Number(entry.episodeNumber)
             );
             if (duplicateIdx !== -1) {
                 secondaryHistory.splice(duplicateIdx, 1);
             }
             secondaryHistory.unshift({
                 ...entry,
+                season: Math.max(1, Number(entry.season) || 1),
                 archivedAt: Date.now()
             });
             secondaryHistory = secondaryHistory.slice(0, 20);
@@ -1700,8 +1740,13 @@
             return `${mins}:${secs}`;
         }
 
-        function getSavedPositionForEpisode(seriesId, episodeNumber) {
-            const entry = watchHistory.find(item => item.seriesId === seriesId && Number(item.episodeNumber) === Number(episodeNumber));
+        function getSavedPositionForEpisode(seriesId, episodeNumber, season = 1) {
+            const sNum = Math.max(1, Number(season) || 1);
+            const entry = watchHistory.find(
+                item => item.seriesId === seriesId &&
+                    Math.max(1, Number(item.season) || 1) === sNum &&
+                    Number(item.episodeNumber) === Number(episodeNumber)
+            );
             return entry ? Number(entry.positionSec) || 0 : 0;
         }
 
@@ -1711,6 +1756,7 @@
             const ep = series?.episodes?.[activeEpisodeIndex];
             if (!series || !ep) return;
 
+            const epSeason = Math.max(1, Number(ep.season) || 1);
             const isIframeMode = iframePlayer && !iframePlayer.classList.contains('hidden');
             const cur = isIframeMode ? 0 : Math.max(0, Number(videoPlayer.currentTime) || 0);
             const dur = !isIframeMode && isFinite(videoPlayer.duration) && videoPlayer.duration > 0 ? videoPlayer.duration : 0;
@@ -1718,7 +1764,9 @@
             const positionToStore = completed ? 0 : cur;
 
             const existingIdx = watchHistory.findIndex(
-                item => item.seriesId === series.id && Number(item.episodeNumber) === Number(ep.number)
+                item => item.seriesId === series.id &&
+                    Math.max(1, Number(item.season) || 1) === epSeason &&
+                    Number(item.episodeNumber) === Number(ep.number)
             );
             const prevEntry = existingIdx !== -1 ? watchHistory[existingIdx] : null;
             const finalPos = isIframeMode ? (Number(prevEntry?.positionSec) || 0) : positionToStore;
@@ -1726,6 +1774,7 @@
             const entry = {
                 seriesId: series.id,
                 seriesTitle: series.title,
+                season: epSeason,
                 episodeIndex: activeEpisodeIndex,
                 episodeNumber: ep.number,
                 episodeTitle: ep.title || `פרק ${ep.number}`,
@@ -1736,7 +1785,9 @@
 
             if (existingIdx !== -1) {
                 const prevTop = watchHistory[existingIdx];
-                const isDifferentEpisode = Number(prevTop.episodeNumber) !== Number(ep.number);
+                const isDifferentEpisode =
+                    Math.max(1, Number(prevTop.season) || 1) !== epSeason ||
+                    Number(prevTop.episodeNumber) !== Number(ep.number);
                 const hadMeaningfulProgress = (Number(prevTop.positionSec) || 0) >= 3 || Boolean(prevTop.completed);
                 if (isDifferentEpisode && hadMeaningfulProgress) {
                     pushToSecondaryHistory(prevTop);
@@ -1773,6 +1824,7 @@
                 listEl.innerHTML = '<div class="col-span-full text-xs text-slate-400 bg-slate-900/60 border border-slate-800/80 rounded-xl p-4 text-center">עדיין לא נצפו פרקים. פתח פרק והמיקום שבו תעצור יישמר כאן אוטומטית.</div>';
             } else {
                 listEl.innerHTML = watchHistory.slice(0, 6).map(item => {
+                    const sNum = Math.max(1, Number(item.season) || 1);
                     const posLabel = item.completed
                         ? 'נצפה עד הסוף'
                         : item.positionSec >= 1
@@ -1783,6 +1835,7 @@
                         <button
                             type="button"
                             data-hist-series="${item.seriesId}"
+                            data-hist-season="${sNum}"
                             data-hist-ep-num="${item.episodeNumber}"
                             data-hist-ep-idx="${item.episodeIndex ?? 0}"
                             class="history-item-btn text-right p-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-cyan-500/40 transition-all flex items-center gap-3 group"
@@ -1792,7 +1845,7 @@
                             </div>
                             <div class="min-w-0 flex-1">
                                 <div class="text-xs font-black text-white truncate group-hover:text-cyan-300 transition-colors">${item.seriesTitle}</div>
-                                <div class="text-[11px] text-purple-300 font-bold truncate">פרק ${item.episodeNumber}${item.episodeTitle ? ` • ${item.episodeTitle}` : ''}</div>
+                                <div class="text-[11px] text-purple-300 font-bold truncate">עונה ${sNum} • פרק ${item.episodeNumber}${item.episodeTitle ? ` • ${item.episodeTitle}` : ''}</div>
                                 <div class="text-[11px] text-emerald-300 font-mono mt-0.5">${posLabel}</div>
                             </div>
                         </button>
@@ -1829,6 +1882,7 @@
                     </div>
                     <div id="secondaryHistoryList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
                         ${secondaryHistory.slice(0, 6).map(item => {
+                            const sNum = Math.max(1, Number(item.season) || 1);
                             const posLabel = item.completed
                                 ? 'הושלם בהיסטוריה 2'
                                 : item.positionSec >= 1
@@ -1838,6 +1892,7 @@
                                 <button
                                     type="button"
                                     data-hist-series="${item.seriesId}"
+                                    data-hist-season="${sNum}"
                                     data-hist-ep-num="${item.episodeNumber}"
                                     data-hist-ep-idx="${item.episodeIndex ?? 0}"
                                     class="history-item-btn text-right p-2.5 rounded-xl bg-amber-950/20 hover:bg-amber-950/35 border border-amber-500/25 hover:border-amber-400/50 transition-all flex items-center gap-3 group"
@@ -1847,7 +1902,7 @@
                                     </div>
                                     <div class="min-w-0 flex-1">
                                         <div class="text-xs font-bold text-white truncate group-hover:text-amber-300 transition-colors">${item.seriesTitle}</div>
-                                        <div class="text-[11px] text-amber-200/90 font-bold truncate">פרק ${item.episodeNumber}${item.episodeTitle ? ` • ${item.episodeTitle}` : ''}</div>
+                                        <div class="text-[11px] text-amber-200/90 font-bold truncate">עונה ${sNum} • פרק ${item.episodeNumber}${item.episodeTitle ? ` • ${item.episodeTitle}` : ''}</div>
                                         <div class="text-[10px] text-slate-400 font-mono mt-0.5">${posLabel}</div>
                                     </div>
                                 </button>
@@ -1861,9 +1916,12 @@
             parentContainer.querySelectorAll('.history-item-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
                     const sid = btn.dataset.histSeries;
+                    const sNum = Math.max(1, Number(btn.dataset.histSeason) || 1);
                     const epNum = Number(btn.dataset.histEpNum);
                     const series = catalog.find(s => s.id === sid);
-                    const matchedIdx = series?.episodes?.findIndex(ep => Number(ep.number) === epNum);
+                    const matchedIdx = series?.episodes?.findIndex(
+                        ep => Math.max(1, Number(ep.season) || 1) === sNum && Number(ep.number) === epNum
+                    );
                     const targetIdx = (matchedIdx !== undefined && matchedIdx >= 0)
                         ? matchedIdx
                         : (parseInt(btn.dataset.histEpIdx, 10) || 0);
@@ -2000,10 +2058,15 @@
         }
 
         function getFilteredSortedCatalog() {
-            let list = Array.isArray(catalog) ? catalog.slice() : [];
+            let list = Array.isArray(catalog) && catalog.length > 0
+                ? catalog.slice()
+                : JSON.parse(JSON.stringify(DEFAULT_CATALOG));
             if (currentFilterGenre && currentFilterGenre !== 'all') {
                 const targetGenre = String(currentFilterGenre).trim();
-                list = list.filter(s => String(s?.genre || '').trim() === targetGenre);
+                const genreMatches = list.filter(s => String(s?.genre || '').trim() === targetGenre);
+                if (genreMatches.length > 0 || currentSearchQuery.trim()) {
+                    list = genreMatches;
+                }
             }
             if (currentSearchQuery && currentSearchQuery.trim()) {
                 const q = currentSearchQuery.trim().toLowerCase();
@@ -2041,9 +2104,12 @@
 
             if (heroWatchBtn) {
                 if (latestWatched && latestWatched.seriesId === featured.id && !latestWatched.completed && latestWatched.positionSec >= 1) {
-                    heroWatchBtn.innerHTML = `<i class="fa-solid fa-play"></i><span>המשך צפייה בפרק ${latestWatched.episodeNumber} (${formatClockTime(latestWatched.positionSec)})</span>`;
+                    const sNum = Math.max(1, Number(latestWatched.season) || 1);
+                    heroWatchBtn.innerHTML = `<i class="fa-solid fa-play"></i><span>המשך צפייה עונה ${sNum} פרק ${latestWatched.episodeNumber} (${formatClockTime(latestWatched.positionSec)})</span>`;
                     heroWatchBtn.onclick = () => {
-                        const idx = featured.episodes?.findIndex(ep => Number(ep.number) === Number(latestWatched.episodeNumber));
+                        const idx = featured.episodes?.findIndex(
+                            ep => Math.max(1, Number(ep.season) || 1) === sNum && Number(ep.number) === Number(latestWatched.episodeNumber)
+                        );
                         openPlayer(featured.id, idx >= 0 ? idx : (latestWatched.episodeIndex || 0));
                     };
                 } else {
@@ -2075,12 +2141,13 @@
                 const latestSeries = catalog.slice(0, 3);
                 newlyAddedContainer.innerHTML = latestSeries.map(series => {
                     const epTotal = series.episodes?.length || 1;
+                    const seasonsCount = new Set((series.episodes || []).map(e => Math.max(1, Number(e.season) || 1))).size || 1;
                     return `
                         <button type="button" data-new-series-id="${series.id}" class="new-series-row w-full text-right p-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-purple-500/40 transition-all flex items-center gap-3 group">
                             <img src="${resolveCoverImageSrc(series)}" alt="${series.title}" class="w-10 h-12 rounded-lg object-cover shrink-0 border border-slate-700">
                             <div class="min-w-0 flex-1">
                                 <div class="text-xs font-black text-white truncate group-hover:text-cyan-300 transition-colors">${series.title}</div>
-                                <div class="text-[11px] text-slate-400">${series.genre || 'אנימה'} • ${epTotal} ${epTotal === 1 ? 'פרק' : 'פרקים'}</div>
+                                <div class="text-[11px] text-slate-400">${series.genre || 'אנימה'} • ${seasonsCount} ${seasonsCount === 1 ? 'עונה' : 'עונות'} • ${epTotal} ${epTotal === 1 ? 'פרק' : 'פרקים'}</div>
                             </div>
                             <i class="fa-solid fa-chevron-left text-[11px] text-slate-500 group-hover:text-cyan-300"></i>
                         </button>
@@ -2098,14 +2165,19 @@
                 const allEps = [];
                 catalog.forEach(series => {
                     (series.episodes || []).forEach((ep, idx) => {
-                        const key = `${series.id}:${Number(ep.number) || 1}`;
+                        const sNum = Math.max(1, Number(ep.season) || 1);
+                        const eNum = Math.max(1, Number(ep.number) || 1);
+                        const newKey = `${series.id}:s${sNum}:e${eNum}`;
+                        const legacyKey = `${series.id}:${eNum}`;
+                        const views = Number(counts[newKey] ?? counts[legacyKey]) || 120;
                         allEps.push({
                             seriesId: series.id,
                             seriesTitle: series.title,
+                            season: sNum,
                             episodeIndex: idx,
-                            episodeNumber: ep.number,
-                            episodeTitle: ep.title || `פרק ${ep.number}`,
-                            views: Number(counts[key]) || 120
+                            episodeNumber: eNum,
+                            episodeTitle: ep.title || `פרק ${eNum}`,
+                            views
                         });
                     });
                 });
@@ -2116,7 +2188,7 @@
                         <span class="w-6 h-6 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/30 font-black text-xs flex items-center justify-center shrink-0">${rankIdx + 1}</span>
                         <div class="min-w-0 flex-1">
                             <div class="text-xs font-black text-white truncate group-hover:text-rose-300 transition-colors">${item.seriesTitle}</div>
-                            <div class="text-[11px] text-slate-400 truncate">פרק ${item.episodeNumber} • ${item.views.toLocaleString()} צפיות</div>
+                            <div class="text-[11px] text-slate-400 truncate">עונה ${item.season} פרק ${item.episodeNumber} • ${item.views.toLocaleString()} צפיות</div>
                         </div>
                     </button>
                 `).join('');
@@ -2130,9 +2202,23 @@
         }
 
         function renderCatalog() {
-            renderDiscoverySections();
-            renderWatchHistory();
-            const items = getFilteredSortedCatalog();
+            try {
+                renderDiscoverySections();
+            } catch (err) {
+                // המשך להצגת הסדרות גם אם אזור גילוי נכשל
+            }
+            try {
+                renderWatchHistory();
+            } catch (err) {
+                // המשך להצגת הסדרות גם אם היסטוריה נכשלה
+            }
+
+            let items = getFilteredSortedCatalog();
+            if (!currentSearchQuery.trim() && currentFilterGenre === 'all' && (!Array.isArray(items) || items.length === 0)) {
+                catalog = JSON.parse(JSON.stringify(DEFAULT_CATALOG));
+                items = catalog.slice();
+            }
+
             const totalAvailable = Array.isArray(catalog) ? catalog.length : 0;
             const countLabel = document.getElementById('catalogCountLabel');
             if (countLabel) {
@@ -2149,11 +2235,12 @@
 
             seriesGrid.innerHTML = items.map(series => {
                 const epCount = series.episodes?.length || 0;
+                const seasonsCount = new Set((series.episodes || []).map(e => Math.max(1, Number(e.season) || 1))).size || 1;
                 const fallbackCover = 'https://placehold.co/400x600/111522/8b5cf6?text=' + encodeURIComponent(series.title || 'Anime');
                 const resolvedCover = resolveCoverImageSrc(series);
                 const seriesHistory = watchHistory.find(h => h.seriesId === series.id);
                 const progressBadge = seriesHistory && seriesHistory.positionSec >= 1 && !seriesHistory.completed
-                    ? `<span class="absolute bottom-2.5 right-2.5 bg-emerald-500/95 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded-lg">פרק ${seriesHistory.episodeNumber} • ${formatClockTime(seriesHistory.positionSec)}</span>`
+                    ? `<span class="absolute bottom-2.5 right-2.5 bg-emerald-500/95 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded-lg">עונה ${Math.max(1, Number(seriesHistory.season) || 1)} פרק ${seriesHistory.episodeNumber} • ${formatClockTime(seriesHistory.positionSec)}</span>`
                     : '';
 
                 return `
@@ -2168,6 +2255,9 @@
                             <div class="absolute inset-0 bg-gradient-to-t from-[#111522] via-transparent to-transparent"></div>
                             <span class="absolute top-2.5 right-2.5 bg-black/75 backdrop-blur-sm text-cyan-300 border border-cyan-500/30 text-[11px] font-bold px-2.5 py-0.5 rounded-lg">
                                 ${series.genre || 'אנימה'}
+                            </span>
+                            <span class="absolute top-2.5 left-2.5 bg-slate-950/80 text-purple-200 border border-purple-500/30 text-[11px] font-bold px-2 py-0.5 rounded-lg">
+                                ${seasonsCount} ${seasonsCount === 1 ? 'עונה' : 'עונות'}
                             </span>
                             <span class="absolute bottom-2.5 left-2.5 bg-purple-600/90 text-white text-[11px] font-bold px-2.5 py-0.5 rounded-lg">
                                 ${epCount} ${epCount === 1 ? 'פרק' : 'פרקים'}
@@ -2189,7 +2279,10 @@
                     const hist = watchHistory.find(h => h.seriesId === sid && !h.completed);
                     let targetIdx = 0;
                     if (hist && series?.episodes?.length) {
-                        const foundIdx = series.episodes.findIndex(ep => Number(ep.number) === Number(hist.episodeNumber));
+                        const hSeason = Math.max(1, Number(hist.season) || 1);
+                        const foundIdx = series.episodes.findIndex(
+                            ep => Math.max(1, Number(ep.season) || 1) === hSeason && Number(ep.number) === Number(hist.episodeNumber)
+                        );
                         targetIdx = foundIdx >= 0 ? foundIdx : (hist.episodeIndex || 0);
                     }
                     openPlayer(sid, targetIdx);
@@ -2199,11 +2292,58 @@
 
         function renderPlayerEpisodesSidebar(series) {
             const listEl = document.getElementById('playerEpisodesList');
+            const seasonsBarEl = document.getElementById('playerSeasonsBar');
             const countEl = document.getElementById('sidebarEpCount');
-            const eps = series?.episodes || [];
-            if (countEl) {
-                countEl.textContent = `${eps.length} ${eps.length === 1 ? 'פרק' : 'פרקים'}`;
+            const eps = (series?.episodes || []).map(ep => ({
+                ...ep,
+                season: Math.max(1, Number(ep.season) || 1)
+            }));
+            const uniqueSeasons = Array.from(new Set(eps.map(ep => ep.season))).sort((a, b) => a - b);
+            if (!uniqueSeasons.includes(activeSeasonNumber)) {
+                activeSeasonNumber = uniqueSeasons[0] || 1;
             }
+
+            if (countEl) {
+                countEl.textContent = `${uniqueSeasons.length} ${uniqueSeasons.length === 1 ? 'עונה' : 'עונות'} • ${eps.length} ${eps.length === 1 ? 'פרק' : 'פרקים'}`;
+            }
+
+            if (seasonsBarEl) {
+                if (uniqueSeasons.length <= 1) {
+                    seasonsBarEl.innerHTML = `<span class="px-2.5 py-1 rounded-lg bg-purple-600/25 border border-purple-500/40 text-purple-200 text-xs font-black">עונה ${uniqueSeasons[0] || 1}</span>`;
+                } else {
+                    seasonsBarEl.innerHTML = uniqueSeasons.map(sNum => {
+                        const isSel = sNum === activeSeasonNumber;
+                        return `
+                            <button
+                                type="button"
+                                data-season-tab="${sNum}"
+                                class="season-tab-btn px-3 py-1 rounded-lg text-xs font-black border transition-all ${
+                                    isSel
+                                        ? 'bg-purple-600 border-purple-400 text-white shadow'
+                                        : 'bg-slate-900 hover:bg-slate-800 border-slate-700 text-slate-300'
+                                }"
+                            >
+                                עונה ${sNum}
+                            </button>
+                        `;
+                    }).join('');
+
+                    seasonsBarEl.querySelectorAll('.season-tab-btn').forEach(btn => {
+                        btn.addEventListener('click', () => {
+                            const targetSeason = Math.max(1, parseInt(btn.dataset.seasonTab, 10) || 1);
+                            activeSeasonNumber = targetSeason;
+                            const firstIdxInSeason = eps.findIndex(e => e.season === targetSeason);
+                            if (firstIdxInSeason >= 0) {
+                                recordWatchProgress(false);
+                                openPlayer(series.id, firstIdxInSeason);
+                            } else {
+                                renderPlayerEpisodesSidebar(series);
+                            }
+                        });
+                    });
+                }
+            }
+
             if (!listEl) return;
 
             if (!eps.length) {
@@ -2211,9 +2351,13 @@
                 return;
             }
 
-            listEl.innerHTML = eps.map((ep, idx) => {
+            const seasonEntries = eps
+                .map((ep, idx) => ({ ep, idx }))
+                .filter(item => item.ep.season === activeSeasonNumber);
+
+            listEl.innerHTML = seasonEntries.map(({ ep, idx }) => {
                 const isActive = idx === activeEpisodeIndex;
-                const savedPos = getSavedPositionForEpisode(series.id, ep.number);
+                const savedPos = getSavedPositionForEpisode(series.id, ep.number, ep.season);
                 const subNote = savedPos >= 1
                     ? `עצרת ב-${formatClockTime(savedPos)}`
                     : (ep.title || `פרק ${ep.number}`);
@@ -2229,7 +2373,7 @@
                         }"
                     >
                         <div class="min-w-0">
-                            <div class="text-xs font-black ${isActive ? 'text-cyan-300' : 'text-purple-300'}">פרק ${ep.number}</div>
+                            <div class="text-xs font-black ${isActive ? 'text-cyan-300' : 'text-purple-300'}">עונה ${ep.season} • פרק ${ep.number}</div>
                             <div class="text-xs font-bold truncate">${subNote}</div>
                         </div>
                         <i class="fa-solid fa-play text-xs ${isActive ? 'text-cyan-300' : 'text-slate-500'}"></i>
@@ -2330,25 +2474,29 @@
             activeEpisodeIndex = Math.max(0, Math.min(episodeIndex, Math.max(0, eps.length - 1)));
             saveActivePlayerState(activeSeriesId, activeEpisodeIndex);
             const ep = eps[activeEpisodeIndex] || {
+                season: 1,
                 number: 1,
                 title: 'פרק 1',
                 videoUrl: MAIN_SERVER_STREAM,
                 subtitles: [],
                 subtitlesEn: []
             };
+            activeSeasonNumber = Math.max(1, Number(ep.season) || 1);
 
-            incrementEpisodeViewCount(series.id, ep.number);
+            incrementEpisodeViewCount(series.id, ep.number, activeSeasonNumber);
 
-            const resumePos = getSavedPositionForEpisode(series.id, ep.number);
+            const resumePos = getSavedPositionForEpisode(series.id, ep.number, activeSeasonNumber);
             lastHistoryPersistSec = resumePos;
 
             catalogView.classList.add('hidden');
             playerView.classList.remove('hidden');
             applySubtitleAppearance();
 
+            const seasonBadgeEl = document.getElementById('nowPlayingSeasonBadge');
+            if (seasonBadgeEl) seasonBadgeEl.textContent = `עונה ${activeSeasonNumber}`;
             document.getElementById('nowPlayingEpBadge').textContent = `פרק ${ep.number}`;
             document.getElementById('nowPlayingGenre').textContent = series.genre;
-            document.getElementById('nowPlayingTitle').textContent = `${series.title} - פרק ${ep.number}${ep.title ? `: ${ep.title}` : ''}`;
+            document.getElementById('nowPlayingTitle').textContent = `${series.title} • עונה ${activeSeasonNumber} - פרק ${ep.number}${ep.title ? `: ${ep.title}` : ''}`;
             document.getElementById('nowPlayingDesc').textContent = series.description;
 
             const savedBadge = document.getElementById('savedResumeBadge');
@@ -2688,8 +2836,15 @@
 
             if (preselectSeriesId !== 'new') {
                 const s = catalog.find(item => item.id === preselectSeriesId);
-                document.getElementById('episodeNumberInput').value = (s?.episodes?.length || 0) + 1;
+                const maxSeason = (s?.episodes || []).reduce((acc, ep) => Math.max(acc, Math.max(1, Number(ep.season) || 1)), 1);
+                const targetSeason = activeSeriesId === preselectSeriesId ? activeSeasonNumber : maxSeason;
+                const seasonInput = document.getElementById('seasonNumberInput');
+                if (seasonInput) seasonInput.value = targetSeason;
+                const epsInSeason = (s?.episodes || []).filter(ep => Math.max(1, Number(ep.season) || 1) === targetSeason);
+                document.getElementById('episodeNumberInput').value = epsInSeason.length + 1;
             } else {
+                const seasonInput = document.getElementById('seasonNumberInput');
+                if (seasonInput) seasonInput.value = 1;
                 document.getElementById('episodeNumberInput').value = 1;
             }
 
@@ -2699,10 +2854,18 @@
         function toggleNewSeriesFields() {
             if (existingSeriesSelect.value === 'new') {
                 newSeriesFields.classList.remove('hidden');
+                const seasonInput = document.getElementById('seasonNumberInput');
+                if (seasonInput) seasonInput.value = 1;
             } else {
                 newSeriesFields.classList.add('hidden');
                 const s = catalog.find(item => item.id === existingSeriesSelect.value);
-                if (s) document.getElementById('episodeNumberInput').value = (s.episodes?.length || 0) + 1;
+                if (s) {
+                    const maxSeason = (s.episodes || []).reduce((acc, ep) => Math.max(acc, Math.max(1, Number(ep.season) || 1)), 1);
+                    const seasonInput = document.getElementById('seasonNumberInput');
+                    if (seasonInput) seasonInput.value = maxSeason;
+                    const epsInSeason = (s.episodes || []).filter(ep => Math.max(1, Number(ep.season) || 1) === maxSeason);
+                    document.getElementById('episodeNumberInput').value = epsInSeason.length + 1;
+                }
             }
         }
 
@@ -2727,7 +2890,8 @@
                     <div class="p-4 rounded-xl bg-slate-900/90 border border-slate-800 space-y-3">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <div>
-                                <span class="text-xs font-black text-amber-300">פרק ${req.episode.number}</span>
+                                <span class="text-xs font-black text-purple-300 ml-1.5">עונה ${Math.max(1, Number(req.episode.season) || 1)}</span>
+                                <span class="text-xs font-black text-amber-300">• פרק ${req.episode.number}</span>
                                 <span class="text-xs text-slate-400 mr-2">• נשלח ע"י: ${req.requester || 'צופה'}</span>
                             </div>
                             <span class="text-[11px] bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 px-2 py-0.5 rounded-md font-bold">
@@ -2773,12 +2937,16 @@
                                     </div>
                                 </div>
 
-                                <div class="grid grid-cols-3 gap-2.5">
+                                <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                                    <div>
+                                        <label class="block text-slate-300 font-bold mb-1">מספר עונה</label>
+                                        <input type="number" min="1" data-edit-season-num="${req.id}" value="${Math.max(1, Number(req.episode.season) || 1)}" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white">
+                                    </div>
                                     <div>
                                         <label class="block text-slate-300 font-bold mb-1">מספר פרק</label>
                                         <input type="number" min="1" data-edit-ep-num="${req.id}" value="${req.episode.number}" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white">
                                     </div>
-                                    <div class="col-span-2">
+                                    <div class="sm:col-span-2">
                                         <label class="block text-slate-300 font-bold mb-1">כותרת פרק</label>
                                         <input type="text" data-edit-ep-title="${req.id}" value="${(req.episode.title || '').replace(/"/g, '&quot;')}" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white">
                                     </div>
@@ -2866,6 +3034,7 @@
             const genreSelect = requestsListContainer.querySelector(`[data-edit-series-genre="${reqId}"]`);
             const coverFileInput = requestsListContainer.querySelector(`[data-edit-series-cover-file="${reqId}"]`);
             const coverInput = requestsListContainer.querySelector(`[data-edit-series-cover="${reqId}"]`);
+            const seasonNumInput = requestsListContainer.querySelector(`[data-edit-season-num="${reqId}"]`);
             const epNumInput = requestsListContainer.querySelector(`[data-edit-ep-num="${reqId}"]`);
             const epTitleInput = requestsListContainer.querySelector(`[data-edit-ep-title="${reqId}"]`);
             const videoFileInput = requestsListContainer.querySelector(`[data-edit-video-file="${reqId}"]`);
@@ -2876,6 +3045,7 @@
             const updatedTitle = (titleInput?.value || '').trim();
             const updatedGenre = genreSelect?.value || 'אקשן';
             const updatedCoverUrl = (coverInput?.value || '').trim();
+            const updatedSeasonNum = Math.max(1, parseInt(seasonNumInput?.value, 10) || req.episode.season || 1);
             const updatedEpNum = parseInt(epNumInput?.value, 10) || req.episode.number || 1;
             const updatedEpTitle = (epTitleInput?.value || '').trim();
 
@@ -2959,6 +3129,7 @@
 
             req.episode = {
                 ...req.episode,
+                season: updatedSeasonNum,
                 number: updatedEpNum,
                 title: updatedEpTitle,
                 videoUrl: updatedVideoUrl,
@@ -2979,8 +3150,10 @@
             const idx = episodeRequests.findIndex(r => r.id === reqId);
             if (idx === -1) return;
             const req = episodeRequests[idx];
+            const cleanSeason = Math.max(1, Number(req.episode.season) || 1);
             const cleanEpisode = {
                 ...req.episode,
+                season: cleanSeason,
                 videoUrl: sanitizeVideoLink(req.episode.videoUrl)
             };
 
@@ -3005,9 +3178,14 @@
                     if (req.newSeries?.cover) {
                         series.cover = req.newSeries.cover;
                     }
-                    series.episodes = series.episodes.filter(ep => ep.number !== cleanEpisode.number);
+                    series.episodes = series.episodes.filter(ep =>
+                        !(Math.max(1, Number(ep.season) || 1) === cleanSeason && Number(ep.number) === Number(cleanEpisode.number))
+                    );
                     series.episodes.push(cleanEpisode);
-                    series.episodes.sort((a, b) => a.number - b.number);
+                    series.episodes.sort((a, b) => {
+                        const sDiff = Math.max(1, Number(a.season) || 1) - Math.max(1, Number(b.season) || 1);
+                        return sDiff !== 0 ? sDiff : Number(a.number) - Number(b.number);
+                    });
                 }
             }
 
@@ -3020,7 +3198,7 @@
             deleteRequestFromSharedServer(reqId).catch(() => {});
             renderCatalog();
             renderModerationRequests();
-            showToast(`פרק ${cleanEpisode.number} אושר ופורסם באתר!`);
+            showToast(`עונה ${cleanSeason} פרק ${cleanEpisode.number} אושר ופורסם באתר!`);
         }
 
         function rejectEpisodeRequest(reqId) {
@@ -3199,7 +3377,6 @@
                             authResult = { ok: false, error: data?.error || 'שם המשתמש או הסיסמה אינם תואמים.' };
                         } else {
                             authResult = { ok: true, user: data.user };
-                            // סנכרון מקומי לגיבוי
                             const localUsers = loadLocalUsersDb();
                             const idx = localUsers.findIndex(u => String(u.username || '').trim() === username);
                             const record = { username, password, email: data.user.email || email, avatar: data.user.avatar || draftAvatarDataUrl || '' };
@@ -3344,6 +3521,7 @@
             const requesterInputVal = document.getElementById('requesterNameInput').value.trim();
             const requester = requesterInputVal || userSession.username || 'צופה';
             const requestScope = document.getElementById('requestScopeSelect')?.value || 'full_series';
+            const seasonNum = Math.max(1, parseInt(document.getElementById('seasonNumberInput')?.value, 10) || 1);
             const epNum = parseInt(document.getElementById('episodeNumberInput').value, 10) || 1;
             const epTitle = document.getElementById('episodeTitleInput').value.trim();
             const attachedSubFile = isEditor ? document.getElementById('episodeSubtitleFileInput').files[0] : null;
@@ -3452,6 +3630,7 @@
                 seriesTitle,
                 newSeries: newSeriesData,
                 episode: {
+                    season: seasonNum,
                     number: epNum,
                     title: epTitle,
                     videoUrl: resolvedVideoUrl,
