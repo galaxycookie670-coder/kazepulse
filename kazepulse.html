@@ -1437,7 +1437,13 @@
         function saveCatalog() {
             persistAllState();
             if (SERVER_STATE_URL) {
-                overwriteSharedRequestsAndCatalog(catalog, episodeRequests).catch(() => {});
+                overwriteSharedRequestsAndCatalog(catalog, episodeRequests)
+                    .then(async (ok) => {
+                        if (ok) {
+                            await refreshFromSharedServer(false);
+                        }
+                    })
+                    .catch(() => {});
             }
         }
 
@@ -1584,9 +1590,36 @@
             const remote = await loadSharedStoreFromServer();
             if (!remote) return false;
             if (Array.isArray(remote.catalog) && remote.catalog.length > 0) {
-                catalog = mergeCatalogWithDefaults(remote.catalog);
-                safeSetItem(STORAGE_KEY, JSON.stringify(catalog));
+                const serverCatalog = mergeCatalogWithDefaults(remote.catalog);
+                catalog = mergeCatalogWithDefaults(
+                    serverCatalog.map(sSrv => {
+                        const localMatch = catalog.find(sLoc => sLoc.id === sSrv.id || sLoc.title === sSrv.title);
+                        if (!localMatch || !Array.isArray(localMatch.episodes) || !localMatch.episodes.length) {
+                            return sSrv;
+                        }
+                        const srvEps = Array.isArray(sSrv.episodes) ? sSrv.episodes : [];
+                        const mergedEps = [...srvEps];
+                        for (const locEp of localMatch.episodes) {
+                            const existsInServer = mergedEps.some(e => Number(e.number) === Number(locEp.number));
+                            if (!existsInServer) {
+                                mergedEps.push(locEp);
+                            }
+                        }
+                        mergedEps.sort((a, b) => (Number(a.number) || 1) - (Number(b.number) || 1));
+                        return {
+                            ...sSrv,
+                            episodes: mergedEps
+                        };
+                    })
+                );
+                safeSetItem(STORAGE_KEY, JSON.stringify(buildLightweightCatalogSnapshot(catalog)));
                 renderCatalog();
+                if (activeSeriesId && !playerView.classList.contains('hidden')) {
+                    const activeSeries = catalog.find(s => s.id === activeSeriesId);
+                    if (activeSeries) {
+                        renderPlayerEpisodesSidebar(activeSeries);
+                    }
+                }
             }
             if (remote?.views?.episodeViews && typeof remote.views.episodeViews === 'object') {
                 safeSetItem(VIEW_COUNTS_STORAGE_KEY, JSON.stringify(remote.views.episodeViews));
