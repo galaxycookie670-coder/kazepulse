@@ -253,7 +253,7 @@
                     </div>
                     <div>
                         <h3 class="text-lg font-black text-white">כניסה ויצירת משתמש</h3>
-                        <p id="authStatusSubtitle" class="text-[11px] text-slate-400">התחבר עם Google או צור פרופיל עם אימייל, שם משתמש ותמונה</p>
+                        <p id="authStatusSubtitle" class="text-[11px] text-slate-400">התחבר עם שם משתמש וסיסמה קבועים או צור חשבון חדש</p>
                     </div>
                 </div>
                 <button id="closeAuthModalBtn" type="button" class="text-slate-400 hover:text-white w-8 h-8 flex items-center justify-center rounded-lg">
@@ -261,22 +261,27 @@
                 </button>
             </div>
 
+            <div class="grid grid-cols-2 gap-1.5 bg-slate-900/90 p-1 rounded-xl border border-slate-800 text-xs">
+                <button id="authModeLoginBtn" type="button" class="py-1.5 rounded-lg bg-purple-600 text-white font-black transition-all">התחברות לחשבון קיים</button>
+                <button id="authModeRegisterBtn" type="button" class="py-1.5 rounded-lg text-slate-400 hover:text-white font-bold transition-all">הרשמה חדשה</button>
+            </div>
+
             <form id="authLoginForm" class="space-y-3 text-xs sm:text-sm">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-slate-300 font-bold mb-1">שם משתמש</label>
-                        <input id="profileUsernameInput" type="text" placeholder="השם שלך" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyan-400">
+                        <label class="block text-slate-300 font-bold mb-1">שם משתמש *</label>
+                        <input id="profileUsernameInput" type="text" required placeholder="הזן שם משתמש מדויק" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyan-400">
                     </div>
                     <div>
-                        <label class="block text-slate-300 font-bold mb-1">אימייל</label>
-                        <input id="profileEmailInput" type="email" placeholder="name@example.com" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyan-400" dir="ltr">
+                        <label class="block text-slate-300 font-bold mb-1">סיסמה *</label>
+                        <input id="profilePasswordInput" type="password" required placeholder="הזן סיסמה" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyan-400" dir="ltr">
                     </div>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-slate-300 font-bold mb-1">סיסמה (אופציונלי)</label>
-                        <input id="profilePasswordInput" type="password" placeholder="••••••" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyan-400" dir="ltr">
+                        <label class="block text-slate-300 font-bold mb-1">אימייל <span id="emailRequiredMark" class="text-slate-500 text-[11px]">(אופציונלי בהתחברות)</span></label>
+                        <input id="profileEmailInput" type="email" placeholder="name@example.com" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyan-400" dir="ltr">
                     </div>
                     <div>
                         <label class="block text-slate-300 font-bold mb-1">תמונת פרופיל (אופציונלי)</label>
@@ -288,25 +293,7 @@
                     </div>
                 </div>
 
-                <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3 space-y-2">
-                    <div class="flex items-center justify-between gap-2">
-                        <button
-                            id="sendEmailVerifyCodeBtn"
-                            type="button"
-                            class="px-3 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 text-xs font-bold transition-colors"
-                        >
-                            שלח קוד לאימות אימייל (לא חובה)
-                        </button>
-                        <span id="emailCodeStatusText" class="text-[11px] text-slate-400">אופציונלי — לא חוסם כניסה</span>
-                    </div>
-                    <input
-                        id="emailVerifyCodeInput"
-                        type="text"
-                        placeholder="הזן קוד אימות אם נשלח (לא חובה)"
-                        class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-400"
-                        dir="ltr"
-                    >
-                </div>
+                <div id="authErrorBox" class="hidden rounded-xl bg-rose-950/80 border border-rose-700/80 px-3 py-2 text-xs text-rose-200 font-bold"></div>
 
                 <p id="authProviderNotice" class="text-[11px] text-slate-400 leading-relaxed"></p>
 
@@ -316,8 +303,8 @@
                         type="submit"
                         class="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-500 hover:to-cyan-500 text-white font-black py-2.5 px-4 rounded-xl transition-all shadow-lg"
                     >
-                        <i class="fa-solid fa-user-check"></i>
-                        <span>שמור והיכנס למשתמש</span>
+                        <i class="fa-solid fa-right-to-bracket"></i>
+                        <span id="saveProfileLoginLabel">התחבר לחשבון</span>
                     </button>
 
                     <button
@@ -355,7 +342,7 @@
                 </div>
                 <h2 id="heroTitle" class="text-2xl sm:text-4xl font-black text-white leading-tight">ג'וג'וטסו קאיסן</h2>
                 <p id="heroDesc" class="text-xs sm:text-sm text-slate-300 line-clamp-2 leading-relaxed">
-                    הפעל פרק ישירות בנגן המובנה עם שמירת מיקום עצירה, היסטוריית פרקים וגיבוי חסכוני במקום.
+                    הפעל פרק ישירות בנגן המובנה (כולל Abyss, YouTube ו-MP4) עם שמירת מיקום עצירה, היסטוריית פרקים וגיבוי קל.
                 </p>
                 <div class="pt-2 flex flex-wrap items-center gap-3">
                     <button id="heroWatchBtn" type="button" class="flex items-center gap-2 bg-white hover:bg-slate-200 text-slate-950 font-black text-xs sm:text-sm px-5 py-2.5 rounded-xl transition-all shadow-lg">
@@ -364,7 +351,7 @@
                     </button>
                     <button id="heroAddEpBtn" type="button" class="flex items-center gap-2 bg-slate-800/90 hover:bg-slate-700 text-white border border-slate-700 font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl transition-all">
                         <i class="fa-solid fa-paper-plane text-cyan-400"></i>
-                        <span>שלח בקשה להוספת פרק</span>
+                        <span>בקש סדרה או פרק</span>
                     </button>
                 </div>
             </div>
@@ -378,7 +365,7 @@
                     </div>
                     <div>
                         <h3 class="text-sm sm:text-base font-black text-white">היסטוריית פרקים והמשך צפייה</h3>
-                        <p class="text-[11px] text-slate-400">נשמר אוטומטית ובצורה קלה בלי להעמיס על אחסון הדפדפן או על קובץ הגיבוי</p>
+                        <p class="text-[11px] text-slate-400">נשמר אוטומטית ובצורה קלה בלי להעמיס על אחסון הדפדפן</p>
                     </div>
                 </div>
                 <button
@@ -391,6 +378,65 @@
             </div>
 
             <div id="watchHistoryList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </section>
+
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div id="weeklySpotlightCard" class="lg:col-span-5 relative overflow-hidden rounded-2xl border border-amber-500/30 bg-gradient-to-br from-[#161b2e] via-[#121626] to-[#0d101b] p-5 flex flex-col justify-between shadow-xl">
+                <div class="space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="inline-flex items-center gap-1.5 bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[11px] font-black px-2.5 py-0.5 rounded-lg">
+                            <i class="fa-solid fa-crown text-[10px]"></i>
+                            <span>המלצה שבועית של KazePulse</span>
+                        </span>
+                        <span id="weeklySpotlightGenre" class="text-[11px] text-cyan-300 font-bold">פנטזיה</span>
+                    </div>
+                    <div class="flex items-center gap-3.5 pt-1">
+                        <img id="weeklySpotlightImg" src="https://cdn.myanimelist.net/images/anime/1015/138006l.jpg" alt="המלצה שבועית" class="w-16 h-24 rounded-xl object-cover border border-slate-700 shrink-0">
+                        <div class="min-w-0 space-y-1">
+                            <h3 id="weeklySpotlightTitle" class="text-base sm:text-lg font-black text-white truncate">פרירן: מעבר לסוף המסע</h3>
+                            <p id="weeklySpotlightDesc" class="text-xs text-slate-300 line-clamp-3 leading-relaxed">בחירת העורכים לשבוע הזה — עלילה סוחפת, פסקול מרגש ואיכות צפייה גבוהה.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="pt-4 flex items-center justify-between gap-2">
+                    <span class="text-[11px] text-slate-400">דירוג קהילה: <strong class="text-amber-300">9.8 ★</strong></span>
+                    <button id="weeklySpotlightWatchBtn" type="button" class="inline-flex items-center gap-1.5 bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs px-3.5 py-2 rounded-xl transition-all">
+                        <i class="fa-solid fa-play"></i>
+                        <span>לצפייה בהמלצה</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="lg:col-span-4 bg-[#111522] border border-slate-800/90 rounded-2xl p-4 sm:p-5 flex flex-col justify-between space-y-3">
+                <div class="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
+                    <div class="flex items-center gap-2">
+                        <div class="w-7 h-7 rounded-lg bg-purple-500/20 border border-purple-500/30 flex items-center justify-center text-purple-300">
+                            <i class="fa-solid fa-sparkles text-xs"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-black text-white">סדרות חדשות שהכנסנו</h3>
+                            <p class="text-[10px] text-slate-400">התוספות האחרונות לקטלוג</p>
+                        </div>
+                    </div>
+                    <span class="text-[10px] bg-purple-600/25 text-purple-200 px-2 py-0.5 rounded-md font-bold">חדש</span>
+                </div>
+                <div id="newlyAddedSeriesList" class="space-y-2"></div>
+            </div>
+
+            <div class="lg:col-span-3 bg-[#111522] border border-slate-800/90 rounded-2xl p-4 sm:p-5 flex flex-col justify-between space-y-3">
+                <div class="flex items-center justify-between border-b border-slate-800/80 pb-2.5">
+                    <div class="flex items-center gap-2">
+                        <div class="w-7 h-7 rounded-lg bg-rose-500/20 border border-rose-500/30 flex items-center justify-center text-rose-300">
+                            <i class="fa-solid fa-fire text-xs"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-black text-white">הפרקים הכי נצפים</h3>
+                            <p class="text-[10px] text-slate-400">דירוג צפיות בזמן אמת</p>
+                        </div>
+                    </div>
+                </div>
+                <div id="mostWatchedEpisodesList" class="space-y-2"></div>
+            </div>
         </section>
 
         <section class="flex flex-wrap items-center justify-between gap-3">
@@ -407,7 +453,7 @@
                     <option value="title">מיון: א׳-ת׳</option>
                     <option value="episodes">מיון: הכי הרבה פרקים</option>
                 </select>
-                <span id="catalogCountLabel" class="text-xs text-slate-400">מציג 4 סדרות</span>
+                <span id="catalogCountLabel" class="text-xs text-slate-400">מציג 8 סדרות</span>
             </div>
         </section>
 
@@ -415,7 +461,6 @@
     </main>
 
     <section id="playerView" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
-
         <div class="flex flex-wrap items-center justify-between gap-3">
             <button id="backToCatalogBtn" type="button" class="flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-300 hover:text-white bg-slate-900 hover:bg-slate-800 border border-slate-800 px-3.5 py-2 rounded-xl transition-colors">
                 <i class="fa-solid fa-arrow-right"></i>
@@ -429,7 +474,7 @@
                 </button>
                 <button id="playerAddEpBtn" type="button" class="flex items-center gap-1.5 text-xs font-bold bg-purple-600/20 hover:bg-purple-600/30 text-purple-300 border border-purple-500/30 px-3 py-2 rounded-xl transition-colors">
                     <i class="fa-solid fa-paper-plane"></i>
-                    <span>שלח בקשת פרק לסדרה זו</span>
+                    <span>בקש פרק לסדרה זו</span>
                 </button>
             </div>
         </div>
@@ -571,7 +616,7 @@
                         <a id="externalVideoFallbackLink" href="#" target="_blank" rel="noopener noreferrer" class="hidden px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 font-bold border border-slate-700 transition-colors">
                             <i class="fa-solid fa-arrow-up-right-from-square ml-1"></i>פתח נגן בחלון חדש
                         </a>
-                        <span>תומך בקובץ וידאו ובקישורים (MP4, YouTube, Drive, Embed)</span>
+                        <span>תומך בקובץ וידאו ובקישורים (Abyss, MP4, YouTube, Drive)</span>
                     </div>
                 </div>
             </div>
@@ -594,8 +639,8 @@
                         <i class="fa-solid fa-paper-plane"></i>
                     </div>
                     <div>
-                        <h3 class="text-lg font-black text-white">שלח בקשה להוספת פרק</h3>
-                        <p class="text-[11px] text-slate-400">הבקשה נשמרת לתיבת הבקשות ולשרת המשותף לבדיקה ואישור</p>
+                        <h3 id="addModalHeaderTitle" class="text-lg font-black text-white">בקשת סדרה או פרק חדש</h3>
+                        <p id="addModalHeaderSubtitle" class="text-[11px] text-slate-400">צופים יכולים לבקש סדרה חדשה או פרק והצוות יעלה אותם לאתר</p>
                     </div>
                 </div>
                 <button id="closeAddModalBtn" type="button" class="text-slate-400 hover:text-white w-8 h-8 flex items-center justify-center rounded-lg">
@@ -604,9 +649,22 @@
             </div>
 
             <form id="addMediaForm" class="space-y-4 text-xs sm:text-sm">
-                <div>
-                    <label class="block text-slate-300 font-bold mb-1">שם שולח הבקשה</label>
-                    <input id="requesterNameInput" type="text" placeholder="השם שלך (אופציונלי)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyan-400">
+                <div id="viewerRequestBanner" class="rounded-xl bg-cyan-950/40 border border-cyan-500/30 p-3 text-xs text-cyan-200 leading-relaxed">
+                    <strong class="font-black text-cyan-300">מצב צופה:</strong> אין צורך להעלות קובץ וידאו או קישור. בחר סדרה חדשה או קיימת וכתוב איזה פרק תרצה שנעלה לשרת!
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-slate-300 font-bold mb-1">שם שולח הבקשה</label>
+                        <input id="requesterNameInput" type="text" placeholder="השם שלך (אופציונלי)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyan-400">
+                    </div>
+                    <div>
+                        <label class="block text-slate-300 font-bold mb-1">סוג הבקשה</label>
+                        <select id="requestScopeSelect" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-cyan-400">
+                            <option value="full_series">בקשה לסדרה חדשה / מלאה</option>
+                            <option value="single_episode">בקשה לפרק ספציפי</option>
+                        </select>
+                    </div>
                 </div>
 
                 <div>
@@ -619,9 +677,9 @@
                 <div id="newSeriesFields" class="space-y-3 bg-slate-900/60 border border-slate-800 p-3.5 rounded-xl">
                     <div>
                         <label class="block text-slate-300 font-medium mb-1">שם הסדרה *</label>
-                        <input id="newSeriesTitle" type="text" placeholder="לדוגמה: Naruto Shippuden" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-purple-400">
+                        <input id="newSeriesTitle" type="text" placeholder="לדוגמה: Re:ZERO" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-purple-400">
                     </div>
-                    <div class="grid grid-cols-2 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label class="block text-slate-300 font-medium mb-1">ז'אנר</label>
                             <select id="newSeriesGenre" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white">
@@ -631,8 +689,8 @@
                                 <option value="דרמה">דרמה</option>
                             </select>
                         </div>
-                        <div>
-                            <label class="block text-slate-300 font-medium mb-1">תמונת כריכה (קובץ)</label>
+                        <div id="editorCoverUploadWrapper" class="hidden">
+                            <label class="block text-slate-300 font-medium mb-1">תמונת כריכה (עורך בלבד)</label>
                             <label class="flex items-center justify-center gap-2 border border-dashed border-cyan-500/50 hover:border-cyan-400 rounded-xl p-2 cursor-pointer bg-slate-950/80 transition-colors">
                                 <i class="fa-solid fa-image text-cyan-400 text-sm"></i>
                                 <span id="selectedCoverFileName" class="text-[11px] text-cyan-200 font-bold truncate">בחר קובץ תמונה</span>
@@ -643,45 +701,49 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-3 gap-3">
+                <div id="episodeDetailsRow" class="grid grid-cols-3 gap-3">
                     <div>
-                        <label class="block text-slate-300 font-bold mb-1">מספר פרק *</label>
-                        <input id="episodeNumberInput" type="number" min="1" value="1" required class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white">
+                        <label class="block text-slate-300 font-bold mb-1">מספר פרק</label>
+                        <input id="episodeNumberInput" type="number" min="1" value="1" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white">
                     </div>
                     <div class="col-span-2">
-                        <label class="block text-slate-300 font-bold mb-1">כותרת הפרק (אופציונלי)</label>
-                        <input id="episodeTitleInput" type="text" placeholder="לדוגמה: ההתחלה החדשה" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white">
+                        <label class="block text-slate-300 font-bold mb-1">כותרת הפרק / הערה לצוות</label>
+                        <input id="episodeTitleInput" type="text" placeholder="לדוגמה: אשמח לעונה 1 מתורגמת" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white">
                     </div>
                 </div>
 
-                <div class="space-y-2 bg-slate-900/70 border border-slate-800 p-3.5 rounded-xl">
-                    <label class="block text-slate-200 font-bold">קובץ וידאו מהמחשב או קישור לצפייה *</label>
-                    <label class="flex items-center justify-center gap-2.5 border border-dashed border-purple-500/60 hover:border-purple-400 rounded-xl p-3 cursor-pointer bg-slate-950/80 transition-colors">
-                        <i class="fa-solid fa-film text-purple-400 text-base"></i>
-                        <span id="selectedVideoFileName" class="text-xs text-purple-200 font-bold truncate">בחר קובץ וידאו (MP4 / WebM / MKV)</span>
-                        <input id="episodeVideoFileInput" type="file" accept="video/*,.mp4,.webm,.mkv,.mov" class="hidden">
-                    </label>
-                    <input id="episodeVideoUrlInput" type="url" placeholder="או הדבק קישור וידאו (MP4, YouTube, Google Drive, Embed)" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-300 focus:outline-none focus:border-cyan-400">
-                    <p class="text-[11px] text-slate-400">אפשר להעלות קובץ מהמחשב או להדביק קישור וידאו מ-MP4, YouTube, Google Drive או Embed.</p>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div class="space-y-2 bg-slate-900/70 border border-slate-800 p-3 rounded-xl">
-                        <label class="block text-slate-200 font-bold text-xs">כתוביות עברית (.SRT / .VTT)</label>
-                        <label class="flex items-center justify-center gap-2 border border-dashed border-cyan-500/50 hover:border-cyan-400 rounded-xl p-2.5 cursor-pointer bg-slate-950/70 transition-colors">
-                            <i class="fa-solid fa-closed-captioning text-cyan-400 text-sm"></i>
-                            <span id="selectedModalSubtitleName" class="text-[11px] text-cyan-200 font-bold truncate">צרף קובץ עברית</span>
-                            <input id="episodeSubtitleFileInput" type="file" accept=".srt,.vtt,.ass,.ssa,.txt" class="hidden">
+                <div id="editorOnlyMediaControls" class="hidden space-y-4">
+                    <div class="space-y-2 bg-slate-900/70 border border-amber-500/30 p-3.5 rounded-xl">
+                        <div class="flex items-center justify-between">
+                            <label class="block text-amber-300 font-bold">מקור וידאו (מצב עורך בלבד) *</label>
+                            <span class="text-[10px] bg-amber-500/20 text-amber-200 px-2 py-0.5 rounded font-bold">Editor Only</span>
+                        </div>
+                        <label class="flex items-center justify-center gap-2.5 border border-dashed border-purple-500/60 hover:border-purple-400 rounded-xl p-3 cursor-pointer bg-slate-950/80 transition-colors">
+                            <i class="fa-solid fa-film text-purple-400 text-base"></i>
+                            <span id="selectedVideoFileName" class="text-xs text-purple-200 font-bold truncate">בחר קובץ וידאו מהמחשב (MP4 / WebM / MKV)</span>
+                            <input id="episodeVideoFileInput" type="file" accept="video/*,.mp4,.webm,.mkv,.mov" class="hidden">
                         </label>
+                        <input id="episodeVideoUrlInput" type="text" placeholder="הדבק קישור או קוד iframe מ-Abyss (למשל player.abyssplayer.com/?v=... או מזהה סרטון)" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-300 focus:outline-none focus:border-cyan-400" dir="ltr">
                     </div>
 
-                    <div class="space-y-2 bg-slate-900/70 border border-slate-800 p-3 rounded-xl">
-                        <label class="block text-slate-200 font-bold text-xs">כתוביות אנגלית (.SRT / .VTT)</label>
-                        <label class="flex items-center justify-center gap-2 border border-dashed border-purple-500/50 hover:border-purple-400 rounded-xl p-2.5 cursor-pointer bg-slate-950/70 transition-colors">
-                            <i class="fa-solid fa-language text-purple-300 text-sm"></i>
-                            <span id="selectedModalEnSubtitleName" class="text-[11px] text-purple-200 font-bold truncate">צרף קובץ אנגלית</span>
-                            <input id="episodeEnSubtitleFileInput" type="file" accept=".srt,.vtt,.ass,.ssa,.txt" class="hidden">
-                        </label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="space-y-2 bg-slate-900/70 border border-slate-800 p-3 rounded-xl">
+                            <label class="block text-slate-200 font-bold text-xs">כתוביות עברית (.SRT / .VTT)</label>
+                            <label class="flex items-center justify-center gap-2 border border-dashed border-cyan-500/50 hover:border-cyan-400 rounded-xl p-2.5 cursor-pointer bg-slate-950/70 transition-colors">
+                                <i class="fa-solid fa-closed-captioning text-cyan-400 text-sm"></i>
+                                <span id="selectedModalSubtitleName" class="text-[11px] text-cyan-200 font-bold truncate">צרף קובץ עברית</span>
+                                <input id="episodeSubtitleFileInput" type="file" accept=".srt,.vtt,.ass,.ssa,.txt" class="hidden">
+                            </label>
+                        </div>
+
+                        <div class="space-y-2 bg-slate-900/70 border border-slate-800 p-3 rounded-xl">
+                            <label class="block text-slate-200 font-bold text-xs">כתוביות אנגלית (.SRT / .VTT)</label>
+                            <label class="flex items-center justify-center gap-2 border border-dashed border-purple-500/50 hover:border-purple-400 rounded-xl p-2.5 cursor-pointer bg-slate-950/70 transition-colors">
+                                <i class="fa-solid fa-language text-purple-300 text-sm"></i>
+                                <span id="selectedModalEnSubtitleName" class="text-[11px] text-purple-200 font-bold truncate">צרף קובץ אנגלית</span>
+                                <input id="episodeEnSubtitleFileInput" type="file" accept=".srt,.vtt,.ass,.ssa,.txt" class="hidden">
+                            </label>
+                        </div>
                     </div>
                 </div>
 
@@ -730,13 +792,18 @@
         const STORAGE_KEY = 'kazepulse_persistent_catalog_v2';
         const REQUESTS_STORAGE_KEY = 'kazepulse_persistent_requests_v2';
         const HISTORY_STORAGE_KEY = 'kazepulse_persistent_history_v2';
+        const SECONDARY_HISTORY_STORAGE_KEY = 'kazepulse_secondary_history_v1';
         const PREFS_STORAGE_KEY = 'kazepulse_persistent_prefs_v2';
         const SESSION_STORAGE_KEY = 'kazepulse_user_session_v1';
+        const ACTIVE_PLAYER_STORAGE_KEY = 'kazepulse_active_player_v1';
+        const LOCAL_USERS_DB_KEY = 'kazepulse_local_users_db_v1';
+        const VIEW_COUNTS_STORAGE_KEY = 'kazepulse_episode_views_v1';
 
         const IS_STATIC_PREVIEW = window.location.protocol === 'blob:' || window.location.protocol === 'file:';
         const HAS_HTTP_ORIGIN = window.location.protocol === 'http:' || window.location.protocol === 'https:';
         const SERVER_STATE_URL = HAS_HTTP_ORIGIN ? `${window.location.origin}/api/state` : '';
         const SERVER_UPLOAD_URL = HAS_HTTP_ORIGIN ? `${window.location.origin}/api/upload` : '';
+        const SERVER_AUTH_LOGIN_URL = HAS_HTTP_ORIGIN ? `${window.location.origin}/api/auth/login` : '';
 
         const MAIN_SERVER_STREAM = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4';
         const ADMIN_EMAILS = [
@@ -796,6 +863,46 @@
                 episodes: [
                     { number: 1, title: 'במקום אחר', videoUrl: MAIN_SERVER_STREAM, subtitles: [], subtitlesEn: [] }
                 ]
+            },
+            {
+                id: 'attack-on-titan',
+                title: 'מתקפת הטיטאנים',
+                genre: 'אקשן',
+                cover: 'https://cdn.myanimelist.net/images/anime/10/47347l.jpg',
+                description: 'האנושות מסתתרת מאחורי חומות ענק מפני טיטאנים טורפים עד שיום אחד הכל נשבר.',
+                episodes: [
+                    { number: 1, title: 'לך, בעוד 2000 שנה', videoUrl: MAIN_SERVER_STREAM, subtitles: [], subtitlesEn: [] }
+                ]
+            },
+            {
+                id: 'demon-slayer',
+                title: 'קוטל השדים',
+                genre: 'פנטזיה',
+                cover: 'https://cdn.myanimelist.net/images/anime/1286/99889l.jpg',
+                description: 'טאנג׳ירו יוצא למסע מסוכן להפוך את אחותו חזרה לאנושית ולהילחם בשדים.',
+                episodes: [
+                    { number: 1, title: 'אכזריות', videoUrl: MAIN_SERVER_STREAM, subtitles: [], subtitlesEn: [] }
+                ]
+            },
+            {
+                id: 'mushoku-tensei',
+                title: 'מושוקו טנסיי: התגלגלות מחודשת',
+                genre: 'איסקאי',
+                cover: 'https://cdn.myanimelist.net/images/anime/1530/117776l.jpg',
+                description: 'הזדמנות שנייה לחיים מלאים בעולם קסום ומלא הרפתקאות לאחר טרגדיה בעולם הקודם.',
+                episodes: [
+                    { number: 1, title: 'המובטל מתגלגל לעולם אחר', videoUrl: MAIN_SERVER_STREAM, subtitles: [], subtitlesEn: [] }
+                ]
+            },
+            {
+                id: 'monster',
+                title: 'מפלצת',
+                genre: 'דרמה',
+                cover: 'https://cdn.myanimelist.net/images/anime/10/18793l.jpg',
+                description: 'רופא מנתח מציל ילד ומגלה שנים מאוחר יותר שהילד הפך לרוצח מניפולטיבי ומסוכן.',
+                episodes: [
+                    { number: 1, title: 'הר-הר', videoUrl: MAIN_SERVER_STREAM, subtitles: [], subtitlesEn: [] }
+                ]
             }
         ];
 
@@ -832,8 +939,11 @@
             try {
                 const parsed = JSON.parse(raw);
                 const email = normalizeEmail(parsed?.email);
-                const username = String(parsed?.username || '').trim() || (email ? email.split('@')[0] : '');
+                const username = String(parsed?.username || '').trim();
                 const avatar = String(parsed?.avatar || '').trim();
+                if (!username) {
+                    return { username: '', email: '', avatar: '', emailVerified: false, isAdmin: false };
+                }
                 return {
                     username,
                     email,
@@ -844,6 +954,117 @@
             } catch (err) {
                 return { username: '', email: '', avatar: '', emailVerified: false, isAdmin: false };
             }
+        }
+
+        function loadLocalUsersDb() {
+            const raw = safeGetItem(LOCAL_USERS_DB_KEY);
+            if (!raw) return [];
+            try {
+                const parsed = JSON.parse(raw);
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (err) {
+                return [];
+            }
+        }
+
+        function saveLocalUsersDb(users) {
+            safeSetItem(LOCAL_USERS_DB_KEY, JSON.stringify(Array.isArray(users) ? users : []));
+        }
+
+        function authenticateLocally(mode, username, password, email, avatar) {
+            const cleanUser = String(username || '').trim();
+            const cleanPass = String(password || '');
+            const cleanEmail = normalizeEmail(email);
+            if (!cleanUser || !cleanPass) {
+                return { ok: false, error: 'חובה להזין שם משתמש וסיסמה.' };
+            }
+
+            const users = loadLocalUsersDb();
+            const matchedUser = users.find(u => String(u.username || '').trim() === cleanUser);
+            const matchedEmail = cleanEmail
+                ? users.find(u => normalizeEmail(u.email) === cleanEmail)
+                : null;
+
+            if (mode === 'register') {
+                if (matchedUser || matchedEmail) {
+                    return { ok: false, error: 'שם המשתמש או האימייל כבר קיימים במערכת. עבר ללשונית "התחברות לחשבון קיים".' };
+                }
+                if (!cleanEmail) {
+                    return { ok: false, error: 'בהרשמה חדשה חובה להזין כתובת אימייל.' };
+                }
+                const created = {
+                    username: cleanUser,
+                    password: cleanPass,
+                    email: cleanEmail,
+                    avatar: avatar || '',
+                    createdAt: new Date().toISOString()
+                };
+                users.push(created);
+                saveLocalUsersDb(users);
+                return {
+                    ok: true,
+                    user: {
+                        username: created.username,
+                        email: created.email,
+                        avatar: created.avatar,
+                        isAdmin: isAdminEmail(created.email)
+                    }
+                };
+            }
+
+            if (!matchedUser) {
+                return { ok: false, error: 'שם המשתמש אינו קיים במערכת. לחץ על "הרשמה חדשה" כדי ליצור משתמש קבוע.' };
+            }
+
+            if (String(matchedUser.password || '') !== cleanPass) {
+                return { ok: false, error: 'הסיסמה שהוזנה שגויה — הכניסה נחסמה.' };
+            }
+
+            if (cleanEmail && normalizeEmail(matchedUser.email) !== cleanEmail) {
+                return { ok: false, error: 'האימייל שהוזן אינו תואם לחשבון של שם משתמש זה.' };
+            }
+
+            if (avatar && avatar !== matchedUser.avatar) {
+                matchedUser.avatar = avatar;
+                saveLocalUsersDb(users);
+            }
+
+            const accountEmail = normalizeEmail(matchedUser.email || cleanEmail);
+            return {
+                ok: true,
+                user: {
+                    username: matchedUser.username,
+                    email: accountEmail,
+                    avatar: matchedUser.avatar || '',
+                    isAdmin: isAdminEmail(accountEmail)
+                }
+            };
+        }
+
+        function loadEpisodeViewCounts() {
+            const raw = safeGetItem(VIEW_COUNTS_STORAGE_KEY);
+            if (!raw) {
+                return {
+                    'jujutsu-kaisen:1': 1420,
+                    'frieren:1': 1190,
+                    'rezero:1': 980,
+                    'vinland-saga:1': 840
+                };
+            }
+            try {
+                const parsed = JSON.parse(raw);
+                return parsed && typeof parsed === 'object' ? parsed : {};
+            } catch (err) {
+                return {};
+            }
+        }
+
+        function incrementEpisodeViewCount(seriesId, episodeNumber) {
+            if (!seriesId) return;
+            const key = `${seriesId}:${Number(episodeNumber) || 1}`;
+            const counts = loadEpisodeViewCounts();
+            counts[key] = (Number(counts[key]) || 0) + 1;
+            safeSetItem(VIEW_COUNTS_STORAGE_KEY, JSON.stringify(counts));
         }
 
         function readArrayFromStorage(primaryKey, legacyKeys = []) {
@@ -863,8 +1084,21 @@
             return null;
         }
 
+        function extractVideoInputValue(inputVal) {
+            const raw = String(inputVal || '').trim();
+            if (!raw) return '';
+            const iframeSrcMatch = raw.match(/<iframe[^>]+src=["']([^"']+)["']/i);
+            if (iframeSrcMatch?.[1]) {
+                return iframeSrcMatch[1].trim();
+            }
+            if (/^[A-Za-z0-9_-]{6,24}$/.test(raw)) {
+                return `https://player.abyssplayer.com/?v=${encodeURIComponent(raw)}`;
+            }
+            return raw;
+        }
+
         function sanitizeVideoLink(url) {
-            const clean = String(url || '').trim();
+            const clean = extractVideoInputValue(url);
             if (!clean) {
                 return MAIN_SERVER_STREAM;
             }
@@ -878,7 +1112,7 @@
             if (mediaId && localMediaDataUrls.has(mediaId)) {
                 return localMediaDataUrls.get(mediaId);
             }
-            const clean = String(fallbackUrl || '').trim();
+            const clean = extractVideoInputValue(fallbackUrl);
             if (!clean || clean.startsWith('blob:') || clean.startsWith('data:')) {
                 return MAIN_SERVER_STREAM;
             }
@@ -925,13 +1159,8 @@
             return { mediaId, objectUrl, isInlineData: shouldInlineData };
         }
 
-        async function uploadFileToServer(file, timeoutMs = 15000) {
+        async function uploadFileToServer(file) {
             if (!file || !SERVER_UPLOAD_URL) return '';
-            if (file.size > 45 * 1024 * 1024) {
-                return '';
-            }
-            const controller = new AbortController();
-            const timer = setTimeout(() => controller.abort(), timeoutMs);
             try {
                 const res = await fetch(SERVER_UPLOAD_URL, {
                     method: 'POST',
@@ -939,15 +1168,15 @@
                         'Content-Type': file.type || 'application/octet-stream',
                         'x-file-name': encodeURIComponent(file.name || 'upload.bin')
                     },
-                    body: file,
-                    signal: controller.signal
+                    body: file
                 });
-                clearTimeout(timer);
                 if (!res.ok) return '';
-                const data = await res.json();
+                const text = await res.text();
+                const trimmed = String(text || '').trim();
+                if (!trimmed || trimmed.startsWith('<')) return '';
+                const data = JSON.parse(trimmed);
                 return typeof data?.url === 'string' ? data.url : '';
             } catch (err) {
-                clearTimeout(timer);
                 return '';
             }
         }
@@ -996,7 +1225,12 @@
         function loadInitialPlayerPrefs() {
             const raw = safeGetItem(PREFS_STORAGE_KEY);
             if (!raw) {
-                return { ccEnabled: true, subtitleLanguage: 'he', fontSize: 'text-base sm:text-xl md:text-2xl', opacity: 0 };
+                return {
+                    ccEnabled: true,
+                    subtitleLanguage: 'he',
+                    fontSize: 'text-base sm:text-xl md:text-2xl',
+                    opacity: 0
+                };
             }
             try {
                 const parsed = JSON.parse(raw);
@@ -1007,7 +1241,23 @@
                     opacity: parsed?.opacity !== undefined ? Number(parsed.opacity) : 0
                 };
             } catch (err) {
-                return { ccEnabled: true, subtitleLanguage: 'he', fontSize: 'text-base sm:text-xl md:text-2xl', opacity: 0 };
+                return {
+                    ccEnabled: true,
+                    subtitleLanguage: 'he',
+                    fontSize: 'text-base sm:text-xl md:text-2xl',
+                    opacity: 0
+                };
+            }
+        }
+
+        function loadInitialSecondaryHistory() {
+            const raw = safeGetItem(SECONDARY_HISTORY_STORAGE_KEY);
+            if (!raw) return [];
+            try {
+                const parsed = JSON.parse(raw);
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (err) {
+                return [];
             }
         }
 
@@ -1082,7 +1332,10 @@
             try {
                 const res = await fetch(SERVER_STATE_URL, { cache: 'no-store' });
                 if (!res.ok) return null;
-                const data = await res.json();
+                const text = await res.text();
+                const trimmed = String(text || '').trim();
+                if (!trimmed || trimmed.startsWith('<')) return null;
+                const data = JSON.parse(trimmed);
                 return data && typeof data === 'object' ? data : null;
             } catch (err) {
                 return null;
@@ -1099,38 +1352,24 @@
 
             if (!SERVER_STATE_URL) return true;
 
-            const controller = new AbortController();
-            const timer = setTimeout(() => controller.abort(), 10000);
             try {
                 const payload = buildLightweightRequestsSnapshot([requestObj])[0];
                 const res = await fetch(`${window.location.origin}/api/requests`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload),
-                    signal: controller.signal
+                    body: JSON.stringify(payload)
                 });
-                clearTimeout(timer);
                 if (!res.ok) return false;
-                const data = await res.json();
+                const text = await res.text();
+                const trimmed = String(text || '').trim();
+                if (!trimmed || trimmed.startsWith('<')) return true;
+                const data = JSON.parse(trimmed);
                 if (Array.isArray(data?.state?.requests)) {
                     episodeRequests = data.state.requests;
                     safeSetItem(REQUESTS_STORAGE_KEY, JSON.stringify(episodeRequests));
                     updatePendingRequestsBadge();
                 }
                 return true;
-            } catch (err) {
-                clearTimeout(timer);
-                return false;
-            }
-        }
-
-        async function deleteRequestFromSharedServer(reqId) {
-            if (!SERVER_STATE_URL || !reqId) return false;
-            try {
-                const res = await fetch(`${window.location.origin}/api/requests/${encodeURIComponent(reqId)}`, {
-                    method: 'DELETE'
-                });
-                return res.ok;
             } catch (err) {
                 return false;
             }
@@ -1153,11 +1392,24 @@
             }
         }
 
+        async function deleteRequestFromSharedServer(reqId) {
+            if (!SERVER_STATE_URL || !reqId) return false;
+            try {
+                const res = await fetch(`${window.location.origin}/api/requests/${encodeURIComponent(reqId)}`, {
+                    method: 'DELETE'
+                });
+                return res.ok;
+            } catch (err) {
+                return false;
+            }
+        }
+
         function persistAllState() {
             const lightweightCatalog = buildLightweightCatalogSnapshot(catalog);
             safeSetItem(STORAGE_KEY, JSON.stringify(lightweightCatalog));
             safeSetItem(REQUESTS_STORAGE_KEY, JSON.stringify(buildLightweightRequestsSnapshot(episodeRequests)));
             safeSetItem(HISTORY_STORAGE_KEY, JSON.stringify(watchHistory.slice(0, 20)));
+            safeSetItem(SECONDARY_HISTORY_STORAGE_KEY, JSON.stringify(secondaryHistory.slice(0, 20)));
             safeSetItem(PREFS_STORAGE_KEY, JSON.stringify({
                 ccEnabled,
                 subtitleLanguage,
@@ -1179,6 +1431,7 @@
         let catalog = loadInitialCatalog();
         let episodeRequests = loadInitialRequests();
         let watchHistory = loadInitialWatchHistory();
+        let secondaryHistory = loadInitialSecondaryHistory();
         const playerPrefs = loadInitialPlayerPrefs();
 
         let currentFilterGenre = 'all';
@@ -1259,16 +1512,34 @@
 
             if (authSubtitle) {
                 if (isAdmin) {
-                    authSubtitle.textContent = 'מחובר עם הרשאות ניהול מלאות לאתר';
-                } else if (displayName || userSession.email) {
-                    authSubtitle.textContent = `מחובר כ-${displayName || 'משתמש'}`;
+                    authSubtitle.textContent = 'מחובר במצב עורך / מנהל עם הרשאות מלאות';
+                } else if (displayName) {
+                    authSubtitle.textContent = `מחובר כ-${displayName} (מצב צופה)`;
                 } else {
-                    authSubtitle.textContent = 'התחבר עם Google או צור פרופיל עם אימייל, שם משתמש ותמונה';
+                    authSubtitle.textContent = 'התחבר עם שם משתמש וסיסמה קבועים או צור חשבון חדש';
                 }
             }
 
             if (signOutBtn) {
-                signOutBtn.classList.toggle('hidden', !(userSession.email || userSession.username || userSession.avatar));
+                signOutBtn.classList.toggle('hidden', !displayName);
+            }
+
+            const editorOnlyControls = document.getElementById('editorOnlyMediaControls');
+            const editorCoverWrapper = document.getElementById('editorCoverUploadWrapper');
+            const viewerRequestBanner = document.getElementById('viewerRequestBanner');
+            const addModalHeaderTitle = document.getElementById('addModalHeaderTitle');
+            const addModalHeaderSubtitle = document.getElementById('addModalHeaderSubtitle');
+
+            if (editorOnlyControls) editorOnlyControls.classList.toggle('hidden', !isAdmin);
+            if (editorCoverWrapper) editorCoverWrapper.classList.toggle('hidden', !isAdmin);
+            if (viewerRequestBanner) viewerRequestBanner.classList.toggle('hidden', isAdmin);
+            if (addModalHeaderTitle) {
+                addModalHeaderTitle.textContent = isAdmin ? 'הוספה / בקשת פרק (מצב עורך)' : 'בקשת סדרה או פרק חדש';
+            }
+            if (addModalHeaderSubtitle) {
+                addModalHeaderSubtitle.textContent = isAdmin
+                    ? 'מצב עורך פעיל: ניתן לצרף קובץ וידאו, קישור Abyss/MP4 וכתוביות'
+                    : 'בחר סדרה חדשה או קיימת וכתוב איזה פרק תרצה שנעלה עבורך';
             }
 
             if (!isAdmin) {
@@ -1317,6 +1588,51 @@
 
         function saveWatchHistory() {
             safeSetItem(HISTORY_STORAGE_KEY, JSON.stringify(watchHistory.slice(0, 25)));
+            safeSetItem(SECONDARY_HISTORY_STORAGE_KEY, JSON.stringify(secondaryHistory.slice(0, 25)));
+        }
+
+        function pushToSecondaryHistory(entry) {
+            if (!entry || !entry.seriesId) return;
+            const duplicateIdx = secondaryHistory.findIndex(
+                item => item.seriesId === entry.seriesId && Number(item.episodeNumber) === Number(entry.episodeNumber)
+            );
+            if (duplicateIdx !== -1) {
+                secondaryHistory.splice(duplicateIdx, 1);
+            }
+            secondaryHistory.unshift({
+                ...entry,
+                archivedAt: Date.now()
+            });
+            secondaryHistory = secondaryHistory.slice(0, 20);
+        }
+
+        function saveActivePlayerState(seriesId, episodeIndex) {
+            if (!seriesId) {
+                try {
+                    localStorage.removeItem(ACTIVE_PLAYER_STORAGE_KEY);
+                } catch (err) {}
+                return;
+            }
+            safeSetItem(ACTIVE_PLAYER_STORAGE_KEY, JSON.stringify({
+                seriesId,
+                episodeIndex: Number(episodeIndex) || 0,
+                updatedAt: Date.now()
+            }));
+        }
+
+        function loadSavedActivePlayerState() {
+            const raw = safeGetItem(ACTIVE_PLAYER_STORAGE_KEY);
+            if (!raw) return null;
+            try {
+                const parsed = JSON.parse(raw);
+                if (parsed && typeof parsed.seriesId === 'string' && parsed.seriesId) {
+                    return {
+                        seriesId: parsed.seriesId,
+                        episodeIndex: Math.max(0, parseInt(parsed.episodeIndex, 10) || 0)
+                    };
+                }
+            } catch (err) {}
+            return null;
         }
 
         function savePlayerPrefs() {
@@ -1342,14 +1658,17 @@
             const ep = series?.episodes?.[activeEpisodeIndex];
             if (!series || !ep) return;
 
-            const cur = Math.max(0, Number(videoPlayer.currentTime) || 0);
-            const dur = isFinite(videoPlayer.duration) && videoPlayer.duration > 0 ? videoPlayer.duration : 0;
+            const isIframeMode = iframePlayer && !iframePlayer.classList.contains('hidden');
+            const cur = isIframeMode ? 0 : Math.max(0, Number(videoPlayer.currentTime) || 0);
+            const dur = !isIframeMode && isFinite(videoPlayer.duration) && videoPlayer.duration > 0 ? videoPlayer.duration : 0;
             const completed = dur > 0 && cur >= dur - 8;
             const positionToStore = completed ? 0 : cur;
 
             const existingIdx = watchHistory.findIndex(
                 item => item.seriesId === series.id && Number(item.episodeNumber) === Number(ep.number)
             );
+            const prevEntry = existingIdx !== -1 ? watchHistory[existingIdx] : null;
+            const finalPos = isIframeMode ? (Number(prevEntry?.positionSec) || 0) : positionToStore;
 
             const entry = {
                 seriesId: series.id,
@@ -1357,20 +1676,32 @@
                 episodeIndex: activeEpisodeIndex,
                 episodeNumber: ep.number,
                 episodeTitle: ep.title || `פרק ${ep.number}`,
-                positionSec: positionToStore,
-                completed,
+                positionSec: finalPos,
+                completed: isIframeMode ? Boolean(prevEntry?.completed) : completed,
                 updatedAt: Date.now()
             };
 
             if (existingIdx !== -1) {
+                const prevTop = watchHistory[existingIdx];
+                const isDifferentEpisode = Number(prevTop.episodeNumber) !== Number(ep.number);
+                const hadMeaningfulProgress = (Number(prevTop.positionSec) || 0) >= 3 || Boolean(prevTop.completed);
+                if (isDifferentEpisode && hadMeaningfulProgress) {
+                    pushToSecondaryHistory(prevTop);
+                }
                 watchHistory.splice(existingIdx, 1);
+            } else if (watchHistory.length > 0 && watchHistory[0].seriesId === series.id) {
+                const prevSeriesEntry = watchHistory[0];
+                if (((Number(prevSeriesEntry.positionSec) || 0) >= 3) || prevSeriesEntry.completed) {
+                    pushToSecondaryHistory(prevSeriesEntry);
+                }
             }
             watchHistory.unshift(entry);
             saveWatchHistory();
+            saveActivePlayerState(series.id, activeEpisodeIndex);
 
             const savedBadge = document.getElementById('savedResumeBadge');
-            if (savedBadge && positionToStore >= 1) {
-                savedBadge.textContent = `עצרת ב-${formatClockTime(positionToStore)}`;
+            if (savedBadge && !isIframeMode && finalPos >= 1) {
+                savedBadge.textContent = `נשמר ב-${formatClockTime(finalPos)}`;
                 savedBadge.classList.remove('hidden');
             } else if (savedBadge) {
                 savedBadge.classList.add('hidden');
@@ -1387,37 +1718,94 @@
 
             if (!watchHistory.length) {
                 listEl.innerHTML = '<div class="col-span-full text-xs text-slate-400 bg-slate-900/60 border border-slate-800/80 rounded-xl p-4 text-center">עדיין לא נצפו פרקים. פתח פרק והמיקום שבו תעצור יישמר כאן אוטומטית.</div>';
-                return;
+            } else {
+                listEl.innerHTML = watchHistory.slice(0, 6).map(item => {
+                    const posLabel = item.completed
+                        ? 'נצפה עד הסוף'
+                        : item.positionSec >= 1
+                            ? `עצרת ב-${formatClockTime(item.positionSec)}`
+                            : 'התחלת צפייה';
+
+                    return `
+                        <button
+                            type="button"
+                            data-hist-series="${item.seriesId}"
+                            data-hist-ep-num="${item.episodeNumber}"
+                            data-hist-ep-idx="${item.episodeIndex ?? 0}"
+                            class="history-item-btn text-right p-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-cyan-500/40 transition-all flex items-center gap-3 group"
+                        >
+                            <div class="w-11 h-11 rounded-xl bg-purple-600/20 border border-purple-500/30 flex items-center justify-center text-cyan-300 shrink-0 group-hover:scale-105 transition-transform">
+                                <i class="fa-solid fa-play text-xs"></i>
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <div class="text-xs font-black text-white truncate group-hover:text-cyan-300 transition-colors">${item.seriesTitle}</div>
+                                <div class="text-[11px] text-purple-300 font-bold truncate">פרק ${item.episodeNumber}${item.episodeTitle ? ` • ${item.episodeTitle}` : ''}</div>
+                                <div class="text-[11px] text-emerald-300 font-mono mt-0.5">${posLabel}</div>
+                            </div>
+                        </button>
+                    `;
+                }).join('');
             }
 
-            listEl.innerHTML = watchHistory.slice(0, 6).map(item => {
-                const posLabel = item.completed
-                    ? 'נצפה עד הסוף'
-                    : item.positionSec >= 1
-                        ? `עצרת ב-${formatClockTime(item.positionSec)}`
-                        : 'התחלת צפייה';
+            let secondarySection = document.getElementById('secondaryHistorySection');
+            if (!secondarySection) {
+                secondarySection = document.createElement('div');
+                secondarySection.id = 'secondaryHistorySection';
+                secondarySection.className = 'pt-3 border-t border-slate-800/80 space-y-2.5';
+                listEl.parentElement?.appendChild(secondarySection);
+            }
 
-                return `
-                    <button
-                        type="button"
-                        data-hist-series="${item.seriesId}"
-                        data-hist-ep-num="${item.episodeNumber}"
-                        data-hist-ep-idx="${item.episodeIndex ?? 0}"
-                        class="history-item-btn text-right p-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-cyan-500/40 transition-all flex items-center gap-3 group"
-                    >
-                        <div class="w-11 h-11 rounded-xl bg-purple-600/20 border border-purple-500/30 flex items-center justify-center text-cyan-300 shrink-0 group-hover:scale-105 transition-transform">
-                            <i class="fa-solid fa-play text-xs"></i>
-                        </div>
-                        <div class="min-w-0 flex-1">
-                            <div class="text-xs font-black text-white truncate group-hover:text-cyan-300 transition-colors">${item.seriesTitle}</div>
-                            <div class="text-[11px] text-purple-300 font-bold truncate">פרק ${item.episodeNumber}${item.episodeTitle ? ` • ${item.episodeTitle}` : ''}</div>
-                            <div class="text-[11px] text-emerald-300 font-mono mt-0.5">${posLabel}</div>
-                        </div>
-                    </button>
+            if (!secondaryHistory.length) {
+                secondarySection.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-black text-amber-300 flex items-center gap-1.5">
+                            <i class="fa-solid fa-layer-group"></i>
+                            <span>היסטוריה שנייה (פרקים קודמים / חלופיים)</span>
+                        </span>
+                        <span class="text-[11px] text-slate-500">ריק כרגע</span>
+                    </div>
                 `;
-            }).join('');
+            } else {
+                secondarySection.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-black text-amber-300 flex items-center gap-1.5">
+                            <i class="fa-solid fa-layer-group"></i>
+                            <span>היסטוריה שנייה (${secondaryHistory.length})</span>
+                        </span>
+                        <span class="text-[11px] text-slate-400">מעבר מהיר לפרקים קודמים שצפית בהם</span>
+                    </div>
+                    <div id="secondaryHistoryList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                        ${secondaryHistory.slice(0, 6).map(item => {
+                            const posLabel = item.completed
+                                ? 'הושלם בהיסטוריה 2'
+                                : item.positionSec >= 1
+                                    ? `נקודת שמירה: ${formatClockTime(item.positionSec)}`
+                                    : 'נצפה קודם';
+                            return `
+                                <button
+                                    type="button"
+                                    data-hist-series="${item.seriesId}"
+                                    data-hist-ep-num="${item.episodeNumber}"
+                                    data-hist-ep-idx="${item.episodeIndex ?? 0}"
+                                    class="history-item-btn text-right p-2.5 rounded-xl bg-amber-950/20 hover:bg-amber-950/35 border border-amber-500/25 hover:border-amber-400/50 transition-all flex items-center gap-3 group"
+                                >
+                                    <div class="w-9 h-9 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-300 shrink-0">
+                                        <i class="fa-solid fa-rotate-left text-xs"></i>
+                                    </div>
+                                    <div class="min-w-0 flex-1">
+                                        <div class="text-xs font-bold text-white truncate group-hover:text-amber-300 transition-colors">${item.seriesTitle}</div>
+                                        <div class="text-[11px] text-amber-200/90 font-bold truncate">פרק ${item.episodeNumber}${item.episodeTitle ? ` • ${item.episodeTitle}` : ''}</div>
+                                        <div class="text-[10px] text-slate-400 font-mono mt-0.5">${posLabel}</div>
+                                    </div>
+                                </button>
+                            `;
+                        }).join('')}
+                    </div>
+                `;
+            }
 
-            listEl.querySelectorAll('.history-item-btn').forEach(btn => {
+            const parentContainer = listEl.parentElement || document;
+            parentContainer.querySelectorAll('.history-item-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
                     const sid = btn.dataset.histSeries;
                     const epNum = Number(btn.dataset.histEpNum);
@@ -1559,9 +1947,10 @@
         }
 
         function getFilteredSortedCatalog() {
-            let list = catalog.slice();
+            let list = Array.isArray(catalog) ? catalog.slice() : [];
             if (currentFilterGenre && currentFilterGenre !== 'all') {
-                list = list.filter(s => s.genre === currentFilterGenre);
+                const targetGenre = String(currentFilterGenre).trim();
+                list = list.filter(s => String(s?.genre || '').trim() === targetGenre);
             }
             if (currentSearchQuery && currentSearchQuery.trim()) {
                 const q = currentSearchQuery.trim().toLowerCase();
@@ -1611,13 +2000,92 @@
             }
         }
 
+        function renderDiscoverySections() {
+            const spotlightSeries = catalog.find(s => s.id === 'frieren') || catalog[0];
+            if (spotlightSeries) {
+                const spImg = document.getElementById('weeklySpotlightImg');
+                const spGenre = document.getElementById('weeklySpotlightGenre');
+                const spTitle = document.getElementById('weeklySpotlightTitle');
+                const spDesc = document.getElementById('weeklySpotlightDesc');
+                const spBtn = document.getElementById('weeklySpotlightWatchBtn');
+                if (spImg) spImg.src = resolveCoverImageSrc(spotlightSeries);
+                if (spGenre) spGenre.textContent = spotlightSeries.genre || 'פנטזיה';
+                if (spTitle) spTitle.textContent = spotlightSeries.title;
+                if (spDesc) spDesc.textContent = spotlightSeries.description || 'המלצת הצפייה השבועית של צוות KazePulse.';
+                if (spBtn) {
+                    spBtn.onclick = () => openPlayer(spotlightSeries.id, 0);
+                }
+            }
+
+            const newlyAddedContainer = document.getElementById('newlyAddedSeriesList');
+            if (newlyAddedContainer) {
+                const latestSeries = catalog.slice(0, 3);
+                newlyAddedContainer.innerHTML = latestSeries.map(series => {
+                    const epTotal = series.episodes?.length || 1;
+                    return `
+                        <button type="button" data-new-series-id="${series.id}" class="new-series-row w-full text-right p-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-purple-500/40 transition-all flex items-center gap-3 group">
+                            <img src="${resolveCoverImageSrc(series)}" alt="${series.title}" class="w-10 h-12 rounded-lg object-cover shrink-0 border border-slate-700">
+                            <div class="min-w-0 flex-1">
+                                <div class="text-xs font-black text-white truncate group-hover:text-cyan-300 transition-colors">${series.title}</div>
+                                <div class="text-[11px] text-slate-400">${series.genre || 'אנימה'} • ${epTotal} ${epTotal === 1 ? 'פרק' : 'פרקים'}</div>
+                            </div>
+                            <i class="fa-solid fa-chevron-left text-[11px] text-slate-500 group-hover:text-cyan-300"></i>
+                        </button>
+                    `;
+                }).join('');
+
+                newlyAddedContainer.querySelectorAll('.new-series-row').forEach(btn => {
+                    btn.addEventListener('click', () => openPlayer(btn.dataset.newSeriesId, 0));
+                });
+            }
+
+            const mostWatchedContainer = document.getElementById('mostWatchedEpisodesList');
+            if (mostWatchedContainer) {
+                const counts = loadEpisodeViewCounts();
+                const allEps = [];
+                catalog.forEach(series => {
+                    (series.episodes || []).forEach((ep, idx) => {
+                        const key = `${series.id}:${Number(ep.number) || 1}`;
+                        allEps.push({
+                            seriesId: series.id,
+                            seriesTitle: series.title,
+                            episodeIndex: idx,
+                            episodeNumber: ep.number,
+                            episodeTitle: ep.title || `פרק ${ep.number}`,
+                            views: Number(counts[key]) || 120
+                        });
+                    });
+                });
+
+                allEps.sort((a, b) => b.views - a.views);
+                mostWatchedContainer.innerHTML = allEps.slice(0, 3).map((item, rankIdx) => `
+                    <button type="button" data-top-series="${item.seriesId}" data-top-ep-idx="${item.episodeIndex}" class="top-ep-row w-full text-right p-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-rose-500/40 transition-all flex items-center gap-2.5 group">
+                        <span class="w-6 h-6 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/30 font-black text-xs flex items-center justify-center shrink-0">${rankIdx + 1}</span>
+                        <div class="min-w-0 flex-1">
+                            <div class="text-xs font-black text-white truncate group-hover:text-rose-300 transition-colors">${item.seriesTitle}</div>
+                            <div class="text-[11px] text-slate-400 truncate">פרק ${item.episodeNumber} • ${item.views.toLocaleString()} צפיות</div>
+                        </div>
+                    </button>
+                `).join('');
+
+                mostWatchedContainer.querySelectorAll('.top-ep-row').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        openPlayer(btn.dataset.topSeries, parseInt(btn.dataset.topEpIdx, 10) || 0);
+                    });
+                });
+            }
+        }
+
         function renderCatalog() {
-            renderHeroBanner();
+            renderDiscoverySections();
             renderWatchHistory();
             const items = getFilteredSortedCatalog();
+            const totalAvailable = Array.isArray(catalog) ? catalog.length : 0;
             const countLabel = document.getElementById('catalogCountLabel');
             if (countLabel) {
-                countLabel.textContent = `מציג ${items.length} ${items.length === 1 ? 'סדרה' : 'סדרות'}`;
+                countLabel.textContent = items.length === totalAvailable
+                    ? `מציג את כל הסדרות (${items.length})`
+                    : `מציג ${items.length} מתוך ${totalAvailable} סדרות`;
             }
 
             if (!seriesGrid) return;
@@ -1725,7 +2193,7 @@
         }
 
         function resolveEmbedSource(rawUrl) {
-            const urlStr = String(rawUrl || '').trim();
+            const urlStr = extractVideoInputValue(rawUrl);
             if (!urlStr) return { mode: 'video', src: MAIN_SERVER_STREAM };
 
             if (
@@ -1740,6 +2208,24 @@
             try {
                 const u = new URL(urlStr, window.location.origin);
                 const host = u.hostname.toLowerCase();
+
+                if (host.includes('abyssplayer.com') || host.includes('abyss.to')) {
+                    const vidParam = u.searchParams.get('v') || u.searchParams.get('id') || '';
+                    const pathId = u.pathname.split('/').filter(Boolean).pop() || '';
+                    const resolvedId = vidParam || (pathId && pathId !== 'embed' && pathId !== 'watch' ? pathId : '');
+                    if (resolvedId) {
+                        return { mode: 'iframe', src: `https://player.abyssplayer.com/?v=${encodeURIComponent(resolvedId)}` };
+                    }
+                    return { mode: 'iframe', src: u.toString() };
+                }
+
+                if (host.includes('short.ink') || host.includes('short.icu')) {
+                    const slug = u.pathname.replace(/^\/+/, '').split('/')[0] || '';
+                    if (slug) {
+                        return { mode: 'iframe', src: `https://player.abyssplayer.com/?v=${encodeURIComponent(slug)}` };
+                    }
+                    return { mode: 'iframe', src: u.toString() };
+                }
 
                 if (host.includes('youtube.com') || host.includes('youtu.be')) {
                     let vidId = '';
@@ -1789,6 +2275,7 @@
             activeSeriesId = series.id;
             const eps = series.episodes || [];
             activeEpisodeIndex = Math.max(0, Math.min(episodeIndex, Math.max(0, eps.length - 1)));
+            saveActivePlayerState(activeSeriesId, activeEpisodeIndex);
             const ep = eps[activeEpisodeIndex] || {
                 number: 1,
                 title: 'פרק 1',
@@ -1796,6 +2283,8 @@
                 subtitles: [],
                 subtitlesEn: []
             };
+
+            incrementEpisodeViewCount(series.id, ep.number);
 
             const resumePos = getSavedPositionForEpisode(series.id, ep.number);
             lastHistoryPersistSec = resumePos;
@@ -1823,8 +2312,8 @@
             const resolvedPlayer = resolveEmbedSource(playableSrc);
 
             if (externalVideoFallbackLink) {
-                if (/^https?:\/\//i.test(playableSrc) && playableSrc !== MAIN_SERVER_STREAM) {
-                    externalVideoFallbackLink.href = playableSrc;
+                if (/^https?:\/\//i.test(resolvedPlayer.src) && resolvedPlayer.src !== MAIN_SERVER_STREAM) {
+                    externalVideoFallbackLink.href = resolvedPlayer.src;
                     externalVideoFallbackLink.classList.remove('hidden');
                 } else {
                     externalVideoFallbackLink.classList.add('hidden');
@@ -1878,6 +2367,7 @@
 
         function switchToCatalogView() {
             recordWatchProgress(false);
+            saveActivePlayerState(null, 0);
             videoPlayer.pause();
             if (iframePlayer) {
                 iframePlayer.src = 'about:blank';
@@ -2112,11 +2602,12 @@
 
         document.getElementById('clearHistoryBtn').addEventListener('click', () => {
             watchHistory = [];
+            secondaryHistory = [];
             saveWatchHistory();
             renderWatchHistory();
             renderHeroBanner();
             renderCatalog();
-            showToast('היסטוריית הצפייה נוקתה.');
+            showToast('שתי ההיסטוריות נוקו.');
         });
 
         const addMediaModal = document.getElementById('addMediaModal');
@@ -2193,8 +2684,9 @@
 
                         <div class="space-y-1">
                             <p class="font-bold text-white">${isNewSeries ? `סדרה חדשה: ${seriesTitleVal}` : `סדרה קיימת: ${seriesTitleVal}`}</p>
-                            ${req.episode.title ? `<p class="text-xs text-slate-300">כותרת פרק: ${req.episode.title}</p>` : ''}
-                            <p class="text-[11px] text-cyan-300 truncate" dir="ltr">${req.episode.videoFileName ? `קובץ וידאו: ${req.episode.videoFileName}` : req.episode.videoUrl}</p>
+                            <p class="text-[11px] text-amber-200/90">${req.requestScope === 'full_series' ? 'סוג בקשה: סדרה שלמה / חדשה' : 'סוג בקשה: פרק ספציפי'}</p>
+                            ${req.episode.title ? `<p class="text-xs text-slate-300">כותרת / הערה: ${req.episode.title}</p>` : ''}
+                            <p class="text-[11px] text-cyan-300 truncate" dir="ltr">${req.episode.videoFileName ? `קובץ וידאו: ${req.episode.videoFileName}` : (req.episode.videoUrl === MAIN_SERVER_STREAM ? 'ממתין להזנת קישור/קובץ ע"י העורך' : req.episode.videoUrl)}</p>
                             ${isNewSeries && req.newSeries?.coverFileName ? `<p class="text-[11px] text-purple-300 truncate" dir="ltr">קובץ תמונה: ${req.newSeries.coverFileName}</p>` : ''}
                         </div>
 
@@ -2245,8 +2737,8 @@
                                         <input type="file" accept="video/*,.mp4,.webm,.mkv,.mov" data-edit-video-file="${req.id}" class="w-full text-[11px] text-slate-300">
                                     </div>
                                     <div>
-                                        <label class="block text-slate-300 font-bold mb-1">או קישור וידאו (אופציונלי)</label>
-                                        <input type="url" data-edit-video-url="${req.id}" value="${(req.episode.videoUrl || '').replace(/"/g, '&quot;')}" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white">
+                                        <label class="block text-slate-300 font-bold mb-1">קישור / קוד Abyss או וידאו</label>
+                                        <input type="text" data-edit-video-url="${req.id}" value="${(req.episode.videoUrl || '').replace(/"/g, '&quot;')}" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white" dir="ltr">
                                     </div>
                                 </div>
 
@@ -2517,6 +3009,11 @@
 
         const authModal = document.getElementById('authModal');
         const authLoginForm = document.getElementById('authLoginForm');
+        const authModeLoginBtn = document.getElementById('authModeLoginBtn');
+        const authModeRegisterBtn = document.getElementById('authModeRegisterBtn');
+        const authErrorBox = document.getElementById('authErrorBox');
+        const saveProfileLoginLabel = document.getElementById('saveProfileLoginLabel');
+        const emailRequiredMark = document.getElementById('emailRequiredMark');
         const googleSignInSubmitBtn = document.getElementById('googleSignInSubmitBtn');
         const authProviderNotice = document.getElementById('authProviderNotice');
         const signOutAuthBtn = document.getElementById('signOutAuthBtn');
@@ -2525,23 +3022,49 @@
         const profilePasswordInput = document.getElementById('profilePasswordInput');
         const profileAvatarFileInput = document.getElementById('profileAvatarFileInput');
         const profileAvatarFileLabel = document.getElementById('profileAvatarFileLabel');
-        const sendEmailVerifyCodeBtn = document.getElementById('sendEmailVerifyCodeBtn');
-        const emailVerifyCodeInput = document.getElementById('emailVerifyCodeInput');
-        const emailCodeStatusText = document.getElementById('emailCodeStatusText');
+
+        let currentAuthMode = 'login';
+
+        function setAuthFormMode(mode) {
+            currentAuthMode = mode === 'register' ? 'register' : 'login';
+            if (authErrorBox) {
+                authErrorBox.classList.add('hidden');
+                authErrorBox.textContent = '';
+            }
+            if (authModeLoginBtn && authModeRegisterBtn) {
+                if (currentAuthMode === 'login') {
+                    authModeLoginBtn.className = 'py-1.5 rounded-lg bg-purple-600 text-white font-black transition-all';
+                    authModeRegisterBtn.className = 'py-1.5 rounded-lg text-slate-400 hover:text-white font-bold transition-all';
+                } else {
+                    authModeRegisterBtn.className = 'py-1.5 rounded-lg bg-cyan-600 text-white font-black transition-all';
+                    authModeLoginBtn.className = 'py-1.5 rounded-lg text-slate-400 hover:text-white font-bold transition-all';
+                }
+            }
+            if (saveProfileLoginLabel) {
+                saveProfileLoginLabel.textContent = currentAuthMode === 'register' ? 'צור חשבון קבוע והיכנס' : 'התחבר לחשבון';
+            }
+            if (emailRequiredMark) {
+                emailRequiredMark.textContent = currentAuthMode === 'register' ? '(חובה בהרשמה)' : '(אופציונלי בהתחברות)';
+            }
+            if (profileEmailInput) {
+                profileEmailInput.required = currentAuthMode === 'register';
+            }
+        }
+
+        authModeLoginBtn?.addEventListener('click', () => setAuthFormMode('login'));
+        authModeRegisterBtn?.addEventListener('click', () => setAuthFormMode('register'));
 
         function populateAuthFormFromSession() {
             if (profileUsernameInput) profileUsernameInput.value = userSession.username || '';
             if (profileEmailInput) profileEmailInput.value = userSession.email || '';
             if (profilePasswordInput) profilePasswordInput.value = '';
-            if (emailVerifyCodeInput) emailVerifyCodeInput.value = '';
+            if (authErrorBox) {
+                authErrorBox.classList.add('hidden');
+                authErrorBox.textContent = '';
+            }
             draftAvatarDataUrl = userSession.avatar || '';
             if (profileAvatarFileLabel) {
                 profileAvatarFileLabel.textContent = draftAvatarDataUrl ? 'תמונה נבחרה' : 'בחר תמונה';
-            }
-            if (emailCodeStatusText) {
-                emailCodeStatusText.textContent = userSession.emailVerified
-                    ? 'אימייל אומת'
-                    : 'אופציונלי — לא חוסם כניסה';
             }
             applyAdminVisibility();
         }
@@ -2550,8 +3073,8 @@
             const hasGooglePopup = Boolean(window.kazeGoogleAuth && window.kazeGoogleAuth.isConfigured());
             if (authProviderNotice) {
                 authProviderNotice.textContent = hasGooglePopup
-                    ? 'אפשר להתחבר דרך חלון Google הרשמי או לשמור פרטי פרופיל (קוד האימייל אינו חובה כדי שלא יחסום שימוש).'
-                    : 'התחברות דרך Google תפעל ברגע שיוגדר ספק Google באירוח. כרגע אפשר לשמור פרופיל או להשתמש בקוד האימייל האופציונלי ללא חסימה.';
+                    ? 'התחברות דורשת שם משתמש וסיסמה תואמים במדויק (אימייל לבדו לא מאפשר כניסה). ניתן גם להתחבר עם Google.'
+                    : 'התחברות דורשת שם משתמש וסיסמה תואמים במדויק לחשבון הרשום — שגיאה בשם המשתמש או בסיסמה תחסום כניסה.';
             }
         }
 
@@ -2569,20 +3092,8 @@
             reader.readAsDataURL(file);
         });
 
-        sendEmailVerifyCodeBtn?.addEventListener('click', () => {
-            const targetEmail = normalizeEmail(profileEmailInput?.value);
-            if (!targetEmail) {
-                showToast('הזן אימייל קודם (או המשך ישירות בלי קוד).');
-                return;
-            }
-            pendingEmailCode = String(Math.floor(100000 + Math.random() * 900000));
-            if (emailCodeStatusText) {
-                emailCodeStatusText.textContent = `קוד נשלח: ${pendingEmailCode} (לא חובה)`;
-            }
-            showToast(`קוד אימות נשלח ל-${targetEmail} (אופציונלי — לא חוסם כניסה).`);
-        });
-
         document.getElementById('openAuthModalBtn').addEventListener('click', () => {
+            setAuthFormMode('login');
             populateAuthFormFromSession();
             syncAuthNotice();
             authModal.classList.remove('hidden');
@@ -2592,25 +3103,87 @@
             authModal.classList.add('hidden');
         });
 
-        authLoginForm.addEventListener('submit', (e) => {
+        authLoginForm.addEventListener('submit', async (e) => {
             e.preventDefault();
-            const email = normalizeEmail(profileEmailInput?.value);
-            const rawUsername = String(profileUsernameInput?.value || '').trim();
-            const username = rawUsername || (email ? email.split('@')[0] : 'צופה');
-            const enteredCode = String(emailVerifyCodeInput?.value || '').trim();
-            const emailVerified = Boolean(pendingEmailCode && enteredCode && enteredCode === pendingEmailCode) || Boolean(userSession.emailVerified && email === userSession.email);
+            if (authErrorBox) {
+                authErrorBox.classList.add('hidden');
+                authErrorBox.textContent = '';
+            }
 
+            const username = String(profileUsernameInput?.value || '').trim();
+            const password = String(profilePasswordInput?.value || '');
+            const email = normalizeEmail(profileEmailInput?.value);
+
+            if (!username || !password) {
+                if (authErrorBox) {
+                    authErrorBox.textContent = 'חובה להזין שם משתמש וסיסמה.';
+                    authErrorBox.classList.remove('hidden');
+                }
+                return;
+            }
+
+            let authResult = null;
+            if (SERVER_AUTH_LOGIN_URL) {
+                try {
+                    const res = await fetch(SERVER_AUTH_LOGIN_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            mode: currentAuthMode,
+                            username,
+                            password,
+                            email,
+                            avatar: draftAvatarDataUrl || ''
+                        })
+                    });
+                    const text = await res.text();
+                    const trimmed = String(text || '').trim();
+                    if (!trimmed || trimmed.startsWith('<')) {
+                        authResult = authenticateLocally(currentAuthMode, username, password, email, draftAvatarDataUrl || '');
+                    } else {
+                        const data = JSON.parse(trimmed);
+                        if (!res.ok || !data?.ok) {
+                            authResult = { ok: false, error: data?.error || 'שם המשתמש או הסיסמה אינם תואמים.' };
+                        } else {
+                            authResult = { ok: true, user: data.user };
+                            // סנכרון מקומי לגיבוי
+                            const localUsers = loadLocalUsersDb();
+                            const idx = localUsers.findIndex(u => String(u.username || '').trim() === username);
+                            const record = { username, password, email: data.user.email || email, avatar: data.user.avatar || draftAvatarDataUrl || '' };
+                            if (idx >= 0) localUsers[idx] = record;
+                            else localUsers.push(record);
+                            saveLocalUsersDb(localUsers);
+                        }
+                    }
+                } catch (err) {
+                    authResult = authenticateLocally(currentAuthMode, username, password, email, draftAvatarDataUrl || '');
+                }
+            } else {
+                authResult = authenticateLocally(currentAuthMode, username, password, email, draftAvatarDataUrl || '');
+            }
+
+            if (!authResult || !authResult.ok) {
+                if (authErrorBox) {
+                    authErrorBox.textContent = authResult?.error || 'שם המשתמש או הסיסמה שגויים.';
+                    authErrorBox.classList.remove('hidden');
+                }
+                return;
+            }
+
+            const verifiedUser = authResult.user;
             userSession = {
-                username,
-                email,
-                avatar: draftAvatarDataUrl || '',
-                emailVerified,
-                isAdmin: isAdminEmail(email)
+                username: verifiedUser.username,
+                email: normalizeEmail(verifiedUser.email),
+                avatar: verifiedUser.avatar || draftAvatarDataUrl || '',
+                emailVerified: Boolean(verifiedUser.email),
+                isAdmin: Boolean(verifiedUser.isAdmin) || isAdminEmail(verifiedUser.email)
             };
             safeSetItem(SESSION_STORAGE_KEY, JSON.stringify(userSession));
             applyAdminVisibility();
             authModal.classList.add('hidden');
-            showToast(`הפרופיל של ${username} נשמר!`);
+            showToast(currentAuthMode === 'register'
+                ? `החשבון הקבוע של ${userSession.username} נוצר בהצלחה!`
+                : `ברוך הבא, ${userSession.username}!`);
         });
 
         googleSignInSubmitBtn.addEventListener('click', async () => {
@@ -2661,7 +3234,6 @@
                 isAdmin: false
             };
             draftAvatarDataUrl = '';
-            pendingEmailCode = '';
             safeSetItem(SESSION_STORAGE_KEY, JSON.stringify(userSession));
             populateAuthFormFromSession();
             applyAdminVisibility();
@@ -2714,47 +3286,52 @@
         document.getElementById('addMediaForm').addEventListener('submit', async (e) => {
             e.preventDefault();
 
+            const isEditor = Boolean(userSession && userSession.isAdmin);
             const submitBtn = document.getElementById('submitEpisodeReqBtn');
             const requesterInputVal = document.getElementById('requesterNameInput').value.trim();
-            const requester = requesterInputVal || userSession.username || userSession.email || 'צופה';
+            const requester = requesterInputVal || userSession.username || 'צופה';
+            const requestScope = document.getElementById('requestScopeSelect')?.value || 'full_series';
             const epNum = parseInt(document.getElementById('episodeNumberInput').value, 10) || 1;
             const epTitle = document.getElementById('episodeTitleInput').value.trim();
-            const attachedSubFile = document.getElementById('episodeSubtitleFileInput').files[0];
-            const attachedEnSubFile = document.getElementById('episodeEnSubtitleFileInput').files[0];
-            const rawVideoUrl = document.getElementById('episodeVideoUrlInput').value.trim();
+            const attachedSubFile = isEditor ? document.getElementById('episodeSubtitleFileInput').files[0] : null;
+            const attachedEnSubFile = isEditor ? document.getElementById('episodeEnSubtitleFileInput').files[0] : null;
+            const rawVideoUrl = isEditor ? extractVideoInputValue(document.getElementById('episodeVideoUrlInput').value) : '';
 
-            if (!modalSelectedVideoFile && !rawVideoUrl) {
-                showToast('בחר קובץ וידאו מהמחשב או הזן קישור וידאו.');
+            if (isEditor && !modalSelectedVideoFile && !rawVideoUrl) {
+                showToast('במצב עורך יש לבחור קובץ וידאו או להזין קישור / קוד Abyss.');
                 return;
             }
 
-            if (rawVideoUrl && (rawVideoUrl.startsWith('blob:') || rawVideoUrl.startsWith('data:')) && !modalSelectedVideoFile) {
-                showToast('בחר קובץ וידאו מהמחשב או הזן קישור וידאו ציבורי תקין.');
+            if (isEditor && rawVideoUrl && (rawVideoUrl.startsWith('blob:') || rawVideoUrl.startsWith('data:')) && !modalSelectedVideoFile) {
+                showToast('בחר קובץ וידאו מהמחשב או הזן קישור / קוד ציבורי תקין.');
                 return;
             }
 
             if (submitBtn) {
                 submitBtn.disabled = true;
-                submitBtn.textContent = 'מעלה ושולח...';
+                submitBtn.textContent = isEditor ? 'מעלה ושולח...' : 'שולח בקשה לצוות...';
             }
 
             let videoMediaId = '';
             let videoFileName = '';
-            let resolvedVideoUrl = rawVideoUrl ? sanitizeVideoLink(rawVideoUrl) : MAIN_SERVER_STREAM;
+            let resolvedVideoUrl = MAIN_SERVER_STREAM;
 
-            if (modalSelectedVideoFile) {
-                const regVid = registerLocalFileMedia(modalSelectedVideoFile, 'video');
-                videoMediaId = regVid.mediaId;
-                videoFileName = modalSelectedVideoFile.name;
-                resolvedVideoUrl = regVid.objectUrl || resolvedVideoUrl;
-                const uploadedVidUrl = await uploadFileToServer(modalSelectedVideoFile);
-                if (uploadedVidUrl) {
-                    resolvedVideoUrl = uploadedVidUrl;
+            if (isEditor) {
+                resolvedVideoUrl = rawVideoUrl ? sanitizeVideoLink(rawVideoUrl) : MAIN_SERVER_STREAM;
+                if (modalSelectedVideoFile) {
+                    const regVid = registerLocalFileMedia(modalSelectedVideoFile, 'video');
+                    videoMediaId = regVid.mediaId;
+                    videoFileName = modalSelectedVideoFile.name;
+                    resolvedVideoUrl = regVid.objectUrl || resolvedVideoUrl;
+                    const uploadedVidUrl = await uploadFileToServer(modalSelectedVideoFile);
+                    if (uploadedVidUrl) {
+                        resolvedVideoUrl = uploadedVidUrl;
+                    }
                 }
             }
 
             let attachedCues = [];
-            if (attachedSubFile) {
+            if (isEditor && attachedSubFile) {
                 try {
                     const rawSub = await attachedSubFile.text();
                     attachedCues = parseSRT(rawSub);
@@ -2764,7 +3341,7 @@
             }
 
             let attachedEnCues = [];
-            if (attachedEnSubFile) {
+            if (isEditor && attachedEnSubFile) {
                 try {
                     const rawEnSub = await attachedEnSubFile.text();
                     attachedEnCues = parseSRT(rawEnSub);
@@ -2788,12 +3365,12 @@
                     return;
                 }
                 const genre = document.getElementById('newSeriesGenre').value;
-                const typedCoverUrl = document.getElementById('newSeriesCover').value.trim();
+                const typedCoverUrl = isEditor ? document.getElementById('newSeriesCover').value.trim() : '';
                 let coverMediaId = '';
                 let coverFileName = '';
                 let coverSrc = typedCoverUrl || ('https://placehold.co/400x600/111522/06b6d4?text=' + encodeURIComponent(title));
 
-                if (modalSelectedCoverFile) {
+                if (isEditor && modalSelectedCoverFile) {
                     const regCover = registerLocalFileMedia(modalSelectedCoverFile, 'cover');
                     coverMediaId = regCover.mediaId;
                     coverFileName = modalSelectedCoverFile.name;
@@ -2817,6 +3394,7 @@
             const newRequestObj = {
                 id: 'req_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
                 requester,
+                requestScope,
                 targetSeriesId,
                 seriesTitle,
                 newSeries: newSeriesData,
@@ -2909,7 +3487,19 @@
         updatePendingRequestsBadge();
         renderCatalog();
 
-        refreshFromSharedServer(false);
+        const initialSavedPlayer = loadSavedActivePlayerState();
+        if (initialSavedPlayer && catalog.some(s => s.id === initialSavedPlayer.seriesId)) {
+            openPlayer(initialSavedPlayer.seriesId, initialSavedPlayer.episodeIndex);
+        }
+
+        refreshFromSharedServer(false).then(() => {
+            if (!activeSeriesId) {
+                const restoredAfterSync = loadSavedActivePlayerState();
+                if (restoredAfterSync && catalog.some(s => s.id === restoredAfterSync.seriesId)) {
+                    openPlayer(restoredAfterSync.seriesId, restoredAfterSync.episodeIndex);
+                }
+            }
+        });
         setInterval(() => {
             if (editingRequestId === null && SERVER_STATE_URL) {
                 refreshFromSharedServer(false);
