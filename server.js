@@ -7,133 +7,157 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 const ROOT_DIR = __dirname;
-const DATA_FILE = path.join(ROOT_DIR, 'data.json');
-const UPLOADS_DIR = path.join(ROOT_DIR, 'uploads');
+const DATA_DIR = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : ROOT_DIR;
+const UPLOADS_DIR = process.env.UPLOADS_DIR ? path.resolve(process.env.UPLOADS_DIR) : path.join(DATA_DIR, 'uploads');
+const DATA_FILE = path.join(DATA_DIR, 'data.json');
+const CATALOG_SNAPSHOT_FILE = path.join(DATA_DIR, 'catalog_snapshot.json');
 
 try {
+    if (!fs.existsSync(DATA_DIR)) {
+        fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
     if (!fs.existsSync(UPLOADS_DIR)) {
         fs.mkdirSync(UPLOADS_DIR, { recursive: true });
     }
 } catch (err) {
-    console.error('Failed to ensure uploads directory:', err);
+    console.error('Failed to ensure data/uploads directory:', err);
+}
+function normalizeCatalogSeriesList(rawList) {
+    const list = Array.isArray(rawList) ? rawList : [];
+    return list.map((s, sIdx) => {
+        const rawEps = Array.isArray(s?.episodes) ? s.episodes : [];
+        const episodes = rawEps.map((ep, eIdx) => ({
+            ...ep,
+            number: Number(ep?.number) > 0 ? Number(ep.number) : eIdx + 1,
+            title: String(ep?.title || '').trim(),
+            videoUrl: String(ep?.videoUrl || MAIN_SERVER_STREAM).trim() || MAIN_SERVER_STREAM,
+            subtitles: Array.isArray(ep?.subtitles) ? ep.subtitles : [],
+            subtitlesEn: Array.isArray(ep?.subtitlesEn) ? ep.subtitlesEn : []
+        }));
+        return {
+            ...s,
+            id: String(s?.id || `series_${sIdx + 1}`).trim(),
+            title: String(s?.title || `סדרה ${sIdx + 1}`).trim(),
+            genre: String(s?.genre || 'אקשן').trim(),
+            description: String(s?.description || '').trim(),
+            episodes
+        };
+    });
 }
 
-const MAIN_SERVER_STREAM =
-    'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4';
+function mergeTwoCatalogLists(baseCatalog, overlayCatalog) {
+    const byId = new Map();
+    const byTitle = new Map();
 
-const ADMIN_EMAILS = [
-    'galaxycookie670@gmail.com',
-    'yinonkoren007@gmail.com'
-];
+    for (const s of normalizeCatalogSeriesList(baseCatalog)) {
+        if (!s) continue;
+        byId.set(s.id, s);
+        if (s.title) byTitle.set(s.title.toLowerCase(), s);
+    }
 
-const DEFAULT_STORE = {
-    catalog: [
-        {
-            id: 'jujutsu-kaisen',
-            title: "ג'וג'וטסו קאיסן",
-            genre: 'אקשן',
-            cover: 'https://cdn.myanimelist.net/images/anime/1171/109222l.jpg',
-            description: 'סדרה אקשן ועל-טבעי על עולם הקללות והשליחים הנלחמים בהן.',
-            episodes: [
-                { number: 1, title: 'ריומן סוקונה', videoUrl: MAIN_SERVER_STREAM, subtitles: [], subtitlesEn: [] }
-            ]
-        },
-        {
-            id: 'frieren',
-            title: 'פרירן: מעבר לסוף המסע',
-            genre: 'פנטזיה',
-            cover: 'https://cdn.myanimelist.net/images/anime/1015/138006l.jpg',
-            description: 'מסע פנטזיה רגשי ושקט של אלפית המגלה מחדש את משמעות הזמן והחברות.',
-            episodes: [
-                { number: 1, title: 'סוף ההרפתקה', videoUrl: MAIN_SERVER_STREAM, subtitles: [], subtitlesEn: [] }
-            ]
-        },
-        {
-            id: 'rezero',
-            title: 'Re:ZERO',
-            genre: 'איסקאי',
-            cover: 'https://cdn.myanimelist.net/images/anime/1522/128039l.jpg',
-            description: 'נאטסוקי סובארו מזומן לעולם פנטזיה ומגלה כוח שמחזיר אותו לאחור לאחר המוות.',
-            episodes: [
-                { number: 1, title: 'הסוף של ההתחלה והתחלה של הסוף', videoUrl: MAIN_SERVER_STREAM, subtitles: [], subtitlesEn: [] }
-            ]
-        },
-        {
-            id: 'vinland-saga',
-            title: 'סאגת וינלנד',
-            genre: 'דרמה',
-            cover: 'https://cdn.myanimelist.net/images/anime/1500/103005l.jpg',
-            description: 'דרמה היסטורית עמוקה על נקמה, חירות וחיפוש אחר שלום בעולם אלים.',
-            episodes: [
-                { number: 1, title: 'במקום אחר', videoUrl: MAIN_SERVER_STREAM, subtitles: [], subtitlesEn: [] }
-            ]
+    for (const inc of normalizeCatalogSeriesList(overlayCatalog)) {
+        if (!inc) continue;
+        const incId = String(inc.id || '').trim();
+        const incTitleKey = String(inc.title || '').trim().toLowerCase();
+        const prev = (incId && byId.get(incId)) || (incTitleKey && byTitle.get(incTitleKey)) || null;
+
+        const epByNum = new Map();
+        for (const pEp of (prev?.episodes || [])) {
+            if (pEp) epByNum.set(Number(pEp.number) || 1, pEp);
         }
-    ],
-    requests: [],
-    users: [],
-    views: { seriesViews: {}, episodeViews: {} },
-    updatedAt: new Date().toISOString()
-};
+        for (const nEp of (inc.episodes || [])) {
+            if (!nEp) continue;
+            const num = Number(nEp.number) || 1;
+            const oldEp = epByNum.get(num);
+            const incUrl = String(nEp.videoUrl || '').trim();
+            const oldUrl = String(oldEp?.videoUrl || '').trim();
+            const hasRealNewUrl = Boolean(incUrl && incUrl !== MAIN_SERVER_STREAM && !incUrl.startsWith('blob:') && !incUrl.startsWith('data:'));
+            const hasRealOldUrl = Boolean(oldUrl && oldUrl !== MAIN_SERVER_STREAM && !oldUrl.startsWith('blob:') && !oldUrl.startsWith('data:'));
 
-app.use(cors());
-app.use(express.json({ limit: '15mb' }));
-app.use('/uploads', express.static(UPLOADS_DIR));
+            epByNum.set(num, {
+                ...(oldEp || {}),
+                ...nEp,
+                number: num,
+                title: String(nEp.title || oldEp?.title || '').trim(),
+                videoUrl: hasRealNewUrl ? incUrl : (hasRealOldUrl ? oldUrl : (incUrl && !incUrl.startsWith('blob:') ? incUrl : MAIN_SERVER_STREAM)),
+                subtitles: Array.isArray(nEp.subtitles) && nEp.subtitles.length > 0 ? nEp.subtitles : (oldEp?.subtitles || []),
+                subtitlesEn: Array.isArray(nEp.subtitlesEn) && nEp.subtitlesEn.length > 0 ? nEp.subtitlesEn : (oldEp?.subtitlesEn || [])
+            });
+        }
 
-app.use('/api', (req, res, next) => {
-    res.setHeader('Content-Type', 'application/json; charset=utf-8');
-    next();
-});
+        const mergedEpisodes = Array.from(epByNum.values()).sort((a, b) => (Number(a.number) || 1) - (Number(b.number) || 1));
+        const mergedSeries = {
+            ...(prev || {}),
+            ...inc,
+            id: prev?.id || incId || `series_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            title: String(inc.title || prev?.title || '').trim(),
+            genre: String(inc.genre || prev?.genre || 'אקשן').trim(),
+            description: String(inc.description || prev?.description || '').trim(),
+            cover: inc.cover || prev?.cover || '',
+            episodes: mergedEpisodes.length > 0 ? mergedEpisodes : (prev?.episodes || []),
+            createdAt: prev?.createdAt || inc.createdAt || new Date().toISOString(),
+            updatedAt: new Date().toISOString()
+        };
 
-function findHtmlEntry() {
-    const preferred = [
-        'kazepulse_anime_platform.html',
-        'kazepulse.html',
-        'kazepulse_2.html',
-        'index.html'
-    ];
-    for (const name of preferred) {
-        const full = path.join(ROOT_DIR, name);
-        if (fs.existsSync(full)) return full;
+        byId.set(mergedSeries.id, mergedSeries);
+        if (mergedSeries.title) {
+            byTitle.set(mergedSeries.title.toLowerCase(), mergedSeries);
+        }
     }
+
+    return Array.from(byId.values());
+}
+
+function readSnapshotCatalog() {
     try {
-        const files = fs.readdirSync(ROOT_DIR);
-        const anyHtml = files.find(
-            f => f.toLowerCase().endsWith('.html') && !f.toLowerCase().startsWith('google')
-        );
-        if (anyHtml) return path.join(ROOT_DIR, anyHtml);
+        if (!fs.existsSync(CATALOG_SNAPSHOT_FILE)) return [];
+        const parsed = JSON.parse(fs.readFileSync(CATALOG_SNAPSHOT_FILE, 'utf8'));
+        return Array.isArray(parsed?.catalog) ? parsed.catalog : [];
     } catch (err) {
-        // התעלמות משגיאת קריאת תיקייה
+        return [];
     }
-    return null;
+}
+
+function writeSnapshotCatalog(catalogList) {
+    try {
+        const payload = JSON.stringify({
+            catalog: normalizeCatalogSeriesList(catalogList),
+            updatedAt: new Date().toISOString()
+        }, null, 2);
+        const tempSnapshot = `${CATALOG_SNAPSHOT_FILE}.${process.pid}.${Date.now()}.tmp`;
+        fs.writeFileSync(tempSnapshot, payload, 'utf8');
+        fs.renameSync(tempSnapshot, CATALOG_SNAPSHOT_FILE);
+    } catch (err) {
+        try {
+            fs.writeFileSync(CATALOG_SNAPSHOT_FILE, JSON.stringify({
+                catalog: normalizeCatalogSeriesList(catalogList),
+                updatedAt: new Date().toISOString()
+            }, null, 2), 'utf8');
+        } catch (fallbackErr) {
+            console.error('Failed writing catalog snapshot:', fallbackErr);
+        }
+    }
 }
 
 function readStore() {
     try {
+        const snapshotCatalog = readSnapshotCatalog();
         if (!fs.existsSync(DATA_FILE)) {
-            fs.writeFileSync(DATA_FILE, JSON.stringify(DEFAULT_STORE, null, 2), 'utf8');
-            return JSON.parse(JSON.stringify(DEFAULT_STORE));
+            const initialCatalog = mergeTwoCatalogLists(DEFAULT_STORE.catalog, snapshotCatalog);
+            const initialStore = {
+                ...DEFAULT_STORE,
+                catalog: initialCatalog,
+                updatedAt: new Date().toISOString()
+            };
+            fs.writeFileSync(DATA_FILE, JSON.stringify(initialStore, null, 2), 'utf8');
+            return JSON.parse(JSON.stringify(initialStore));
         }
         const parsed = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
-        const rawCatalog = Array.isArray(parsed?.catalog) ? parsed.catalog : JSON.parse(JSON.stringify(DEFAULT_STORE.catalog));
-        const normalizedCatalog = rawCatalog.map((s, sIdx) => {
-            const rawEps = Array.isArray(s?.episodes) ? s.episodes : [];
-            const episodes = rawEps.map((ep, eIdx) => ({
-                ...ep,
-                number: Number(ep?.number) > 0 ? Number(ep.number) : eIdx + 1,
-                title: String(ep?.title || '').trim(),
-                videoUrl: String(ep?.videoUrl || MAIN_SERVER_STREAM).trim() || MAIN_SERVER_STREAM,
-                subtitles: Array.isArray(ep?.subtitles) ? ep.subtitles : [],
-                subtitlesEn: Array.isArray(ep?.subtitlesEn) ? ep.subtitlesEn : []
-            }));
-            return {
-                ...s,
-                id: String(s?.id || `series_${sIdx + 1}`).trim(),
-                title: String(s?.title || `סדרה ${sIdx + 1}`).trim(),
-                genre: String(s?.genre || 'אקשן').trim(),
-                description: String(s?.description || '').trim(),
-                episodes
-            };
-        });
+        const rawCatalog = Array.isArray(parsed?.catalog) && parsed.catalog.length > 0
+            ? parsed.catalog
+            : JSON.parse(JSON.stringify(DEFAULT_STORE.catalog));
+        const normalizedCatalog = mergeTwoCatalogLists(rawCatalog, snapshotCatalog);
+
         return {
             catalog: normalizedCatalog,
             requests: Array.isArray(parsed?.requests) ? parsed.requests : [],
@@ -148,7 +172,11 @@ function readStore() {
         };
     } catch (err) {
         console.error('Error reading data.json:', err);
-        return JSON.parse(JSON.stringify(DEFAULT_STORE));
+        const fallbackCatalog = mergeTwoCatalogLists(DEFAULT_STORE.catalog, readSnapshotCatalog());
+        return {
+            ...JSON.parse(JSON.stringify(DEFAULT_STORE)),
+            catalog: fallbackCatalog
+        };
     }
 }
 
@@ -157,9 +185,13 @@ function writeStore(store) {
         const currentOnDisk = fs.existsSync(DATA_FILE)
             ? JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'))
             : null;
-        const safeCatalog = Array.isArray(store?.catalog) && store.catalog.length > 0
+        const diskCatalog = Array.isArray(currentOnDisk?.catalog) ? currentOnDisk.catalog : DEFAULT_STORE.catalog;
+        const snapshotCatalog = readSnapshotCatalog();
+        const baselineCatalog = mergeTwoCatalogLists(diskCatalog, snapshotCatalog);
+        const incomingCatalogList = Array.isArray(store?.catalog) && store.catalog.length > 0
             ? store.catalog
-            : (Array.isArray(currentOnDisk?.catalog) ? currentOnDisk.catalog : DEFAULT_STORE.catalog);
+            : baselineCatalog;
+        const safeCatalog = mergeTwoCatalogLists(baselineCatalog, incomingCatalogList);
         const safeRequests = Array.isArray(store?.requests)
             ? store.requests
             : (Array.isArray(currentOnDisk?.requests) ? currentOnDisk.requests : []);
@@ -181,10 +213,14 @@ function writeStore(store) {
         const tempFile = `${DATA_FILE}.${process.pid}.${Date.now()}.tmp`;
         fs.writeFileSync(tempFile, serialized, 'utf8');
         fs.renameSync(tempFile, DATA_FILE);
+        writeSnapshotCatalog(safeCatalog);
     } catch (err) {
         console.error('Error writing data.json:', err);
         try {
             fs.writeFileSync(DATA_FILE, JSON.stringify(store, null, 2), 'utf8');
+            if (Array.isArray(store?.catalog)) {
+                writeSnapshotCatalog(store.catalog);
+            }
         } catch (fallbackErr) {
             console.error('Fallback writeStore also failed:', fallbackErr);
         }
@@ -464,67 +500,9 @@ app.put('/api/state', (req, res) => {
 
     const current = readStore();
     const nowIso = new Date().toISOString();
-    let nextCatalog = current.catalog;
-    if (incomingCatalog && incomingCatalog.length > 0) {
-        const byId = new Map();
-        const byTitle = new Map();
-        for (const s of current.catalog) {
-            if (s) {
-                if (s.id) byId.set(String(s.id).trim(), s);
-                if (s.title) byTitle.set(String(s.title).trim().toLowerCase(), s);
-            }
-        }
-        for (const inc of incomingCatalog) {
-            if (!inc) continue;
-            const incId = String(inc.id || '').trim();
-            const incTitleKey = String(inc.title || '').trim().toLowerCase();
-            const prev = (incId && byId.get(incId)) || (incTitleKey && byTitle.get(incTitleKey)) || null;
-            const incEps = Array.isArray(inc.episodes) ? inc.episodes : [];
-            const prevEps = Array.isArray(prev?.episodes) ? prev.episodes : [];
-
-            const epByNum = new Map();
-            for (const pEp of prevEps) {
-                if (pEp) epByNum.set(Number(pEp.number) || 1, pEp);
-            }
-            for (const nEp of incEps) {
-                if (!nEp) continue;
-                const num = Number(nEp.number) || 1;
-                const oldEp = epByNum.get(num);
-                const incUrl = String(nEp.videoUrl || '').trim();
-                const oldUrl = String(oldEp?.videoUrl || '').trim();
-                const hasRealNewUrl = Boolean(incUrl && incUrl !== MAIN_SERVER_STREAM && !incUrl.startsWith('blob:') && !incUrl.startsWith('data:'));
-                const hasRealOldUrl = Boolean(oldUrl && oldUrl !== MAIN_SERVER_STREAM && !oldUrl.startsWith('blob:') && !oldUrl.startsWith('data:'));
-                epByNum.set(num, {
-                    ...(oldEp || {}),
-                    ...nEp,
-                    number: num,
-                    videoUrl: hasRealNewUrl ? incUrl : (hasRealOldUrl ? oldUrl : (incUrl && !incUrl.startsWith('blob:') ? incUrl : MAIN_SERVER_STREAM)),
-                    subtitles: Array.isArray(nEp.subtitles) && nEp.subtitles.length > 0 ? nEp.subtitles : (oldEp?.subtitles || []),
-                    subtitlesEn: Array.isArray(nEp.subtitlesEn) && nEp.subtitlesEn.length > 0 ? nEp.subtitlesEn : (oldEp?.subtitlesEn || [])
-                });
-            }
-            const mergedEpisodes = Array.from(epByNum.values()).sort((a, b) => (Number(a.number) || 1) - (Number(b.number) || 1));
-
-            const mergedSeries = {
-                ...(prev || {}),
-                ...inc,
-                id: prev?.id || incId || `series_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-                title: String(inc.title || prev?.title || '').trim(),
-                genre: String(inc.genre || prev?.genre || 'אקשן').trim(),
-                description: String(inc.description || prev?.description || '').trim(),
-                cover: inc.cover || prev?.cover || '',
-                episodes: mergedEpisodes.length > 0 ? mergedEpisodes : prevEps,
-                createdAt: prev?.createdAt || inc.createdAt || nowIso,
-                updatedAt: nowIso
-            };
-
-            byId.set(mergedSeries.id, mergedSeries);
-            if (mergedSeries.title) {
-                byTitle.set(mergedSeries.title.toLowerCase(), mergedSeries);
-            }
-        }
-        nextCatalog = Array.from(byId.values());
-    }
+    const nextCatalog = incomingCatalog && incomingCatalog.length > 0
+        ? mergeTwoCatalogLists(current.catalog, incomingCatalog)
+        : current.catalog;
     const nextRequests = incomingRequests !== null ? incomingRequests.slice(0, 50) : current.requests;
     const nextViews = {
         seriesViews: { ...(current.views?.seriesViews || {}) },
