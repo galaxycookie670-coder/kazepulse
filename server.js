@@ -12,6 +12,86 @@ const UPLOADS_DIR = process.env.UPLOADS_DIR ? path.resolve(process.env.UPLOADS_D
 const DATA_FILE = path.join(DATA_DIR, 'data.json');
 const CATALOG_SNAPSHOT_FILE = path.join(DATA_DIR, 'catalog_snapshot.json');
 
+const MAIN_SERVER_STREAM = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4';
+const ADMIN_EMAILS = [
+    'galaxycookie670@gmail.com',
+    'yinonkoren007@gmail.com'
+];
+
+const DEFAULT_STORE = {
+    catalog: [
+        {
+            id: 'jujutsu-kaisen',
+            title: "ג'וג'וטסו קאיסן",
+            genre: 'אקשן',
+            cover: 'https://cdn.myanimelist.net/images/anime/1171/109222l.jpg',
+            description: 'סדרה אקשן ועל-טבעי על עולם הקללות והשליחים הנלחמים בהן.',
+            episodes: [
+                { number: 1, title: 'ריומן סוקונה', videoUrl: MAIN_SERVER_STREAM, subtitles: [], subtitlesEn: [] }
+            ]
+        },
+        {
+            id: 'frieren',
+            title: 'פרירן: מעבר לסוף המסע',
+            genre: 'פנטזיה',
+            cover: 'https://cdn.myanimelist.net/images/anime/1015/138006l.jpg',
+            description: 'מסע פנטזיה רגשי ושקט של אלפית המגלה מחדש את משמעות הזמן והחברות.',
+            episodes: [
+                { number: 1, title: 'סוף ההרפתקה', videoUrl: MAIN_SERVER_STREAM, subtitles: [], subtitlesEn: [] }
+            ]
+        },
+        {
+            id: 'rezero',
+            title: 'Re:ZERO',
+            genre: 'איסקאי',
+            cover: 'https://cdn.myanimelist.net/images/anime/1522/128039l.jpg',
+            description: 'נאטסוקי סובארו מזומן לעולם פנטזיה ומגלה כוח שמחזיר אותו לאחור לאחר המוות.',
+            episodes: [
+                { number: 1, title: 'הסוף של ההתחלה והתחלה של הסוף', videoUrl: MAIN_SERVER_STREAM, subtitles: [], subtitlesEn: [] }
+            ]
+        },
+        {
+            id: 'vinland-saga',
+            title: 'סאגת וינלנד',
+            genre: 'דרמה',
+            cover: 'https://cdn.myanimelist.net/images/anime/1500/103005l.jpg',
+            description: 'דרמה היסטורית עמוקה על נקמה, חירות וחיפוש אחר שלום בעולם אלים.',
+            episodes: [
+                { number: 1, title: 'במקום אחר', videoUrl: MAIN_SERVER_STREAM, subtitles: [], subtitlesEn: [] }
+            ]
+        }
+    ],
+    requests: [],
+    users: [],
+    views: {
+        seriesViews: {},
+        episodeViews: {}
+    },
+    updatedAt: new Date().toISOString()
+};
+
+function findHtmlEntry() {
+    const candidates = [
+        path.join(ROOT_DIR, 'kazepulse_anime_platform.html'),
+        path.join(ROOT_DIR, 'kazepulse.html'),
+        path.join(ROOT_DIR, 'index.html')
+    ];
+    for (const candidate of candidates) {
+        try {
+            if (fs.existsSync(candidate)) {
+                return candidate;
+            }
+        } catch (err) {
+            // המשך למועמד הבא
+        }
+    }
+    return null;
+}
+
+app.use(cors());
+app.use(express.json({ limit: '25mb' }));
+app.use('/uploads', express.static(UPLOADS_DIR));
+
 try {
     if (!fs.existsSync(DATA_DIR)) {
         fs.mkdirSync(DATA_DIR, { recursive: true });
