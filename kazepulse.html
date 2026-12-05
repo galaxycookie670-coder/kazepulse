@@ -1044,12 +1044,7 @@
         function loadEpisodeViewCounts() {
             const raw = safeGetItem(VIEW_COUNTS_STORAGE_KEY);
             if (!raw) {
-                return {
-                    'jujutsu-kaisen:1': 1420,
-                    'frieren:1': 1190,
-                    'rezero:1': 980,
-                    'vinland-saga:1': 840
-                };
+                return {};
             }
             try {
                 const parsed = JSON.parse(raw);
@@ -1059,12 +1054,33 @@
             }
         }
 
-        function incrementEpisodeViewCount(seriesId, episodeNumber) {
+        async function incrementEpisodeViewCount(seriesId, episodeNumber) {
             if (!seriesId) return;
-            const key = `${seriesId}:${Number(episodeNumber) || 1}`;
+            const epNum = Number(episodeNumber) || 1;
+            const key = `${seriesId}:${epNum}`;
             const counts = loadEpisodeViewCounts();
             counts[key] = (Number(counts[key]) || 0) + 1;
             safeSetItem(VIEW_COUNTS_STORAGE_KEY, JSON.stringify(counts));
+
+            if (HAS_HTTP_ORIGIN) {
+                try {
+                    const res = await fetch(`${window.location.origin}/api/views`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ seriesId, episodeNumber: epNum })
+                    });
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (typeof data?.episodeViews === 'number') {
+                            const updatedCounts = loadEpisodeViewCounts();
+                            updatedCounts[key] = data.episodeViews;
+                            safeSetItem(VIEW_COUNTS_STORAGE_KEY, JSON.stringify(updatedCounts));
+                        }
+                    }
+                } catch (err) {
+                    // שומר גם מקומית אם השרת אינו זמין כרגע
+                }
+            }
         }
 
         function readArrayFromStorage(primaryKey, legacyKeys = []) {
@@ -1571,6 +1587,10 @@
                 catalog = mergeCatalogWithDefaults(remote.catalog);
                 safeSetItem(STORAGE_KEY, JSON.stringify(catalog));
                 renderCatalog();
+            }
+            if (remote?.views?.episodeViews && typeof remote.views.episodeViews === 'object') {
+                safeSetItem(VIEW_COUNTS_STORAGE_KEY, JSON.stringify(remote.views.episodeViews));
+                renderDiscoverySections();
             }
             if (Array.isArray(remote.requests)) {
                 episodeRequests = remote.requests;
