@@ -1706,9 +1706,13 @@
                 } catch (err) {}
                 return;
             }
+            const seriesObj = catalog.find(s => s.id === seriesId);
+            const epObj = seriesObj?.episodes?.[episodeIndex] || null;
             safeSetItem(ACTIVE_PLAYER_STORAGE_KEY, JSON.stringify({
                 seriesId,
                 episodeIndex: Number(episodeIndex) || 0,
+                season: epObj ? Math.max(1, Number(epObj.season) || 1) : 1,
+                episodeNumber: epObj ? Number(epObj.number) || 1 : null,
                 updatedAt: Date.now()
             }));
         }
@@ -1721,7 +1725,9 @@
                 if (parsed && typeof parsed.seriesId === 'string' && parsed.seriesId) {
                     return {
                         seriesId: parsed.seriesId,
-                        episodeIndex: Math.max(0, parseInt(parsed.episodeIndex, 10) || 0)
+                        episodeIndex: Math.max(0, parseInt(parsed.episodeIndex, 10) || 0),
+                        season: Math.max(1, parseInt(parsed.season, 10) || 1),
+                        episodeNumber: parsed.episodeNumber !== undefined && parsed.episodeNumber !== null ? Number(parsed.episodeNumber) : null
                     };
                 }
             } catch (err) {}
@@ -2463,6 +2469,22 @@
             }
 
             return { mode: 'video', src: urlStr };
+        }
+
+        function resolveEpisodeIndexFromSavedState(savedState) {
+            if (!savedState || !savedState.seriesId) return 0;
+            const seriesObj = catalog.find(s => s.id === savedState.seriesId);
+            if (!seriesObj || !Array.isArray(seriesObj.episodes) || !seriesObj.episodes.length) return 0;
+
+            if (savedState.episodeNumber !== null && savedState.episodeNumber !== undefined) {
+                const matchedIdx = seriesObj.episodes.findIndex(ep =>
+                    Math.max(1, Number(ep.season) || 1) === Math.max(1, Number(savedState.season) || 1) &&
+                    Number(ep.number) === Number(savedState.episodeNumber)
+                );
+                if (matchedIdx >= 0) return matchedIdx;
+            }
+
+            return Math.max(0, Math.min(savedState.episodeIndex || 0, seriesObj.episodes.length - 1));
         }
 
         function openPlayer(seriesId, episodeIndex = 0) {
@@ -3721,14 +3743,15 @@
 
         const initialSavedPlayer = loadSavedActivePlayerState();
         if (initialSavedPlayer && catalog.some(s => s.id === initialSavedPlayer.seriesId)) {
-            openPlayer(initialSavedPlayer.seriesId, initialSavedPlayer.episodeIndex);
+            openPlayer(initialSavedPlayer.seriesId, resolveEpisodeIndexFromSavedState(initialSavedPlayer));
         }
 
         refreshFromSharedServer(false).then(() => {
-            if (!activeSeriesId) {
-                const restoredAfterSync = loadSavedActivePlayerState();
-                if (restoredAfterSync && catalog.some(s => s.id === restoredAfterSync.seriesId)) {
-                    openPlayer(restoredAfterSync.seriesId, restoredAfterSync.episodeIndex);
+            const restoredAfterSync = loadSavedActivePlayerState();
+            if (restoredAfterSync && catalog.some(s => s.id === restoredAfterSync.seriesId)) {
+                const resolvedIdx = resolveEpisodeIndexFromSavedState(restoredAfterSync);
+                if (!activeSeriesId || activeSeriesId !== restoredAfterSync.seriesId || activeEpisodeIndex !== resolvedIdx) {
+                    openPlayer(restoredAfterSync.seriesId, resolvedIdx);
                 }
             }
         });
