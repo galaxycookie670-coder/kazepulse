@@ -633,6 +633,13 @@
                 </div>
                 <div id="playerSeasonsBar" class="flex flex-wrap items-center gap-1.5"></div>
                 <div id="playerEpisodesList" class="space-y-2 max-h-[430px] overflow-y-auto pl-1"></div>
+                <div id="adminDeleteConfirmBox" class="hidden rounded-xl bg-rose-950/70 border border-rose-500/40 p-3 space-y-2.5 text-xs">
+                    <p id="adminDeleteConfirmText" class="text-rose-100 font-bold leading-relaxed"></p>
+                    <div class="flex items-center justify-end gap-2">
+                        <button id="cancelAdminDeleteBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold">ביטול</button>
+                        <button id="confirmAdminDeleteBtn" type="button" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-black">כן, מחק פרק</button>
+                    </div>
+                </div>
             </aside>
         </div>
     </section>
@@ -1490,6 +1497,7 @@
         let activeEpisodeIndex = 0;
         let lastHistoryPersistSec = 0;
         let editingRequestId = null;
+        let pendingDeleteEpisodeTarget = null;
 
         let ccEnabled = playerPrefs.ccEnabled;
         let subtitleLanguage = playerPrefs.subtitleLanguage;
@@ -1516,24 +1524,292 @@
         let controlsHideTimer = null;
         let toastHideTimer = null;
 
+        function showPlayerControlsTemporarily() {
+            if (!videoContainer || !playerControlsBar) return;
+            if (playerControlsBar.classList.contains('hidden')) return;
+            videoContainer.classList.remove('controls-hidden');
+            clearTimeout(controlsHideTimer);
+            if (!videoPlayer.paused) {
+                controlsHideTimer = setTimeout(() => {
+                    if (!videoPlayer.paused && ccSettingsPopover?.classList.contains('hidden')) {
+                        videoContainer.classList.add('controls-hidden');
+                    }
+                }, 2600);
+            }
+        }
+
+        function formatClockTime(totalSec) {
+            const sec = Math.max(0, Math.floor(Number(totalSec) || 0));
+            const hrs = Math.floor(sec / 3600);
+            const mins = Math.floor((sec % 3600) / 60);
+            const rem = sec % 60;
+            const mm = String(mins).padStart(2, '0');
+            const ss = String(rem).padStart(2, '0');
+            return hrs > 0 ? `${hrs}:${mm}:${ss}` : `${mm}:${ss}`;
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toastNotification');
+            const toastText = document.getElementById('toastText');
+            if (!toast || !toastText) return;
+            toastText.textContent = String(message || '');
+            toast.classList.remove('hidden');
+            clearTimeout(toastHideTimer);
+            toastHideTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3200);
+        }
+
+        function applySubtitleAppearance() {
+            if (ytCcToggleBtn) {
+                ytCcToggleBtn.classList.toggle('text-cyan-300', ccEnabled);
+                ytCcToggleBtn.classList.toggle('border-cyan-400', ccEnabled);
+                ytCcToggleBtn.classList.toggle('text-slate-400', !ccEnabled);
+                ytCcToggleBtn.classList.toggle('border-transparent', !ccEnabled);
+            }
+            const langLabel = document.getElementById('subLangLabel');
+            if (langLabel) {
+                langLabel.textContent = subtitleLanguage === 'en'
+                    ? 'אנגלית'
+                    : (subtitleLanguage === 'both' ? 'דו-לשוני' : 'עברית');
+            }
+            const fontSizeVal = ccFontSizeSelect?.value || 'text-base sm:text-xl md:text-2xl';
+            const fontSizeLabel = document.getElementById('fontSizeLabel');
+            if (fontSizeLabel) {
+                fontSizeLabel.textContent = fontSizeVal.includes('3xl')
+                    ? 'גדול'
+                    : (fontSizeVal.includes('sm:text-base') ? 'קטן' : 'רגיל');
+            }
+            if (ytCaptionText) {
+                ytCaptionText.className = `text-white font-extrabold ${fontSizeVal} leading-snug whitespace-pre-line`;
+            }
+            const opacityVal = Math.max(0, Math.min(1, parseFloat(ccOpacitySlider?.value) || 0));
+            const opacityLabel = document.getElementById('opacityValueLabel');
+            if (opacityLabel) {
+                const pct = Math.round(opacityVal * 100);
+                opacityLabel.textContent = pct === 0 ? '0% (שקוף)' : `${pct}%`;
+            }
+            if (ytSubtitleBox) {
+                ytSubtitleBox.style.backgroundColor = opacityVal > 0 ? `rgba(0, 0, 0, ${opacityVal})` : 'transparent';
+            }
+            if (ytSubtitleLayer && !iframePlayer?.classList.contains('hidden')) {
+                ytSubtitleLayer.style.display = 'none';
+            } else if (ytSubtitleLayer) {
+                ytSubtitleLayer.style.display = ccEnabled ? 'flex' : 'none';
+            }
+        }
+
+        function savePlayerPrefs() {
+            persistAllState();
+        }
+
+        function saveWatchHistory() {
+            persistAllState();
+        }
+
+        function saveRequests(syncServer = false) {
+            persistAllState();
+            if (syncServer && SERVER_STATE_URL) {
+                overwriteSharedRequestsAndCatalog(catalog, episodeRequests).catch(() => {});
+            }
+        }
+
+        function updatePendingRequestsBadge() {
+            const badge = document.getElementById('pendingRequestsBadge');
+            if (badge) {
+                badge.textContent = String(episodeRequests.length || 0);
+            }
+        }
+
+        function saveActivePlayerState(seriesId, episodeIndex) {
+            try {
+                if (!seriesId) {
+                    sessionStorage.removeItem(ACTIVE_PLAYER_STORAGE_KEY);
+                    return;
+                }
+                const seriesObj = catalog.find(s => s.id === seriesId);
+                const epObj = seriesObj?.episodes?.[episodeIndex];
+                sessionStorage.setItem(ACTIVE_PLAYER_STORAGE_KEY, JSON.stringify({
+                    seriesId,
+                    episodeIndex,
+                    season: Math.max(1, Number(epObj?.season) || activeSeasonNumber || 1),
+                    episodeNumber: epObj?.number ?? (episodeIndex + 1)
+                }));
+            } catch (err) {
+                // התעלם משגיאת sessionStorage
+            }
+        }
+
+        function loadSavedActivePlayerState() {
+            try {
+                const raw = sessionStorage.getItem(ACTIVE_PLAYER_STORAGE_KEY);
+                if (!raw) return null;
+                const parsed = JSON.parse(raw);
+                return parsed && typeof parsed === 'object' ? parsed : null;
+            } catch (err) {
+                return null;
+            }
+        }
+
+        function getSavedPositionForEpisode(seriesId, episodeNumber, season = 1) {
+            const sNum = Math.max(1, Number(season) || 1);
+            const eNum = Number(episodeNumber) || 1;
+            const entry = watchHistory.find(
+                h => h.seriesId === seriesId &&
+                    Number(h.episodeNumber) === eNum &&
+                    Math.max(1, Number(h.season) || 1) === sNum
+            ) || watchHistory.find(
+                h => h.seriesId === seriesId && Number(h.episodeNumber) === eNum
+            );
+            return entry && !entry.completed ? (Number(entry.positionSec) || 0) : 0;
+        }
+
+        function recordWatchProgress(markCompleted = false) {
+            if (!activeSeriesId) return;
+            const series = catalog.find(s => s.id === activeSeriesId);
+            if (!series) return;
+            const ep = series.episodes?.[activeEpisodeIndex];
+            if (!ep) return;
+
+            const sNum = Math.max(1, Number(ep.season) || activeSeasonNumber || 1);
+            const eNum = Number(ep.number) || (activeEpisodeIndex + 1);
+            const posSec = Math.max(0, Math.floor(videoPlayer?.currentTime || 0));
+            const durSec = Math.max(0, Math.floor(videoPlayer?.duration || 0));
+            const isDone = Boolean(markCompleted || (durSec > 0 && posSec >= durSec - 2));
+
+            const item = {
+                seriesId: series.id,
+                seriesTitle: series.title,
+                season: sNum,
+                episodeNumber: eNum,
+                episodeIndex: activeEpisodeIndex,
+                episodeTitle: ep.title || '',
+                positionSec: isDone ? 0 : posSec,
+                durationSec: durSec,
+                completed: isDone,
+                updatedAt: new Date().toISOString()
+            };
+
+            watchHistory = [
+                item,
+                ...watchHistory.filter(
+                    h => !(h.seriesId === series.id && Number(h.episodeNumber) === eNum && Math.max(1, Number(h.season) || 1) === sNum)
+                )
+            ].slice(0, 20);
+
+            secondaryHistory = [
+                item,
+                ...secondaryHistory.filter(
+                    h => !(h.seriesId === series.id && Number(h.episodeNumber) === eNum && Math.max(1, Number(h.season) || 1) === sNum)
+                )
+            ].slice(0, 20);
+
+            saveWatchHistory();
+        }
+
+        function renderWatchHistory() {
+            const container = document.getElementById('watchHistoryList');
+            if (!container) return;
+
+            if (!Array.isArray(watchHistory) || watchHistory.length === 0) {
+                container.innerHTML = '<div class="col-span-full text-xs text-slate-400 text-center py-4 bg-slate-900/50 rounded-xl border border-slate-800/80">עדיין לא התחלת לצפות בפרקים. הפרקים שתנגן יופיעו כאן להמשך צפייה מהיר.</div>';
+                return;
+            }
+
+            container.innerHTML = watchHistory.slice(0, 6).map(item => {
+                const series = catalog.find(s => s.id === item.seriesId);
+                const sNum = Math.max(1, Number(item.season) || 1);
+                const epLabel = item.completed
+                    ? `הושלם • עונה ${sNum} פרק ${item.episodeNumber}`
+                    : (item.positionSec >= 1 ? `עצרת ב-${formatClockTime(item.positionSec)} • עונה ${sNum} פרק ${item.episodeNumber}` : `עונה ${sNum} פרק ${item.episodeNumber}`);
+
+                return `
+                    <button
+                        type="button"
+                        data-hist-series="${item.seriesId}"
+                        data-hist-season="${sNum}"
+                        data-hist-ep="${item.episodeNumber}"
+                        data-hist-idx="${item.episodeIndex || 0}"
+                        class="hist-resume-btn text-right p-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-cyan-500/40 transition-all flex items-center justify-between gap-3 group"
+                    >
+                        <div class="min-w-0">
+                            <div class="text-xs font-black text-white truncate group-hover:text-cyan-300 transition-colors">${item.seriesTitle || series?.title || 'סדרה'}</div>
+                            <div class="text-[11px] text-slate-400 truncate">${epLabel}</div>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-lg bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 text-[11px] font-bold shrink-0">המשך</span>
+                    </button>
+                `;
+            }).join('');
+
+            container.querySelectorAll('.hist-resume-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const sid = btn.dataset.histSeries;
+                    const sNum = Math.max(1, parseInt(btn.dataset.histSeason, 10) || 1);
+                    const eNum = parseInt(btn.dataset.histEp, 10) || 1;
+                    const fallbackIdx = parseInt(btn.dataset.histIdx, 10) || 0;
+                    const series = catalog.find(s => s.id === sid);
+                    const matchedIdx = series?.episodes?.findIndex(
+                        ep => Math.max(1, Number(ep.season) || 1) === sNum && Number(ep.number) === eNum
+                    );
+                    openPlayer(sid, matchedIdx >= 0 ? matchedIdx : fallbackIdx);
+                });
+            });
+        }
+
+        async function refreshFromSharedServer(showFeedback = false) {
+            const serverData = await loadSharedStoreFromServer();
+            if (!serverData) {
+                if (showFeedback) showToast('הנתונים המקומיים פעילים.');
+                return;
+            }
+            if (Array.isArray(serverData.catalog) && serverData.catalog.length > 0) {
+                catalog = mergeCatalogWithDefaults(serverData.catalog);
+                safeSetItem(STORAGE_KEY, JSON.stringify(buildLightweightCatalogSnapshot(catalog)));
+            }
+            if (Array.isArray(serverData.requests)) {
+                episodeRequests = serverData.requests;
+                safeSetItem(REQUESTS_STORAGE_KEY, JSON.stringify(buildLightweightRequestsSnapshot(episodeRequests)));
+                updatePendingRequestsBadge();
+            }
+            if (serverData.views?.episodeViews && typeof serverData.views.episodeViews === 'object') {
+                safeSetItem(VIEW_COUNTS_STORAGE_KEY, JSON.stringify(serverData.views.episodeViews));
+            }
+            if (!catalogView.classList.contains('hidden')) {
+                renderCatalog();
+            } else if (activeSeriesId) {
+                const activeSeries = catalog.find(s => s.id === activeSeriesId);
+                if (activeSeries) {
+                    renderPlayerEpisodesSidebar(activeSeries);
+                }
+            }
+            if (!moderationModal.classList.contains('hidden') && userSession.isAdmin) {
+                renderModerationRequests();
+            }
+            if (showFeedback) {
+                showToast('הנתונים עודכנו מהשרת.');
+            }
+        }
+
+        const headerAvatar = document.getElementById('authHeaderAvatar');
+        const headerIcon = document.getElementById('authHeaderIcon');
+        const headerLabel = document.getElementById('authHeaderLabel');
+        const modalAvatar = document.getElementById('authModalAvatarPreview');
+        const modalDefaultIcon = document.getElementById('authModalDefaultIcon');
+        const authSubtitle = document.getElementById('authStatusSubtitle');
+        const signOutBtn = document.getElementById('signOutAuthBtn');
+
         function applyAdminVisibility() {
             const isAdmin = Boolean(userSession && userSession.isAdmin);
+            const displayName = String(userSession?.username || '').trim();
+            if (headerLabel) {
+                headerLabel.textContent = displayName || 'התחברות';
+            }
             document.getElementById('openModerationBtn')?.classList.toggle('hidden', !isAdmin);
             document.getElementById('exportCatalogBtn')?.classList.toggle('hidden', !isAdmin);
             document.getElementById('importCatalogLabel')?.classList.toggle('hidden', !isAdmin);
-
-            const authLabel = document.getElementById('authHeaderLabel');
-            const authSubtitle = document.getElementById('authStatusSubtitle');
-            const signOutBtn = document.getElementById('signOutAuthBtn');
-            const headerAvatar = document.getElementById('authHeaderAvatar');
-            const headerIcon = document.getElementById('authHeaderIcon');
-            const modalAvatar = document.getElementById('authModalAvatarPreview');
-            const modalDefaultIcon = document.getElementById('authModalDefaultIcon');
-
-            const displayName = userSession.username || (userSession.email ? userSession.email.split('@')[0] : '');
-
-            if (authLabel) {
-                authLabel.textContent = displayName || 'התחברות';
+            if (!isAdmin) {
+                pendingDeleteEpisodeTarget = null;
+                document.getElementById('adminDeleteConfirmBox')?.classList.add('hidden');
             }
 
             const activeAvatar = draftAvatarDataUrl || userSession.avatar || '';
@@ -1595,420 +1871,10 @@
                 editingRequestId = null;
                 document.getElementById('moderationModal')?.classList.add('hidden');
             }
-        }
-
-        function saveRequests(syncRemote = true) {
-            if (!safeSetItem(REQUESTS_STORAGE_KEY, JSON.stringify(episodeRequests.slice(0, 50)))) {
-                showToast('לא ניתן לשמור את בקשות הפרקים באחסון המקומי.');
-            }
-            updatePendingRequestsBadge();
-            if (syncRemote && SERVER_STATE_URL) {
-                overwriteSharedRequestsAndCatalog(catalog, episodeRequests).catch(() => {});
-            }
-        }
-
-        async function refreshFromSharedServer(showNotice = false) {
-            if (!SERVER_STATE_URL) {
-                if (showNotice) {
-                    showToast(`נטענו ${episodeRequests.length} בקשות מקומיות.`);
-                }
-                return false;
-            }
-            const remote = await loadSharedStoreFromServer();
-            if (!remote) return false;
-            if (Array.isArray(remote.catalog) && remote.catalog.length > 0) {
-                const serverCatalog = mergeCatalogWithDefaults(remote.catalog);
-                catalog = mergeCatalogWithDefaults(
-                    serverCatalog.map(sSrv => {
-                        const localMatch = catalog.find(sLoc => sLoc.id === sSrv.id || sLoc.title === sSrv.title);
-                        if (!localMatch || !Array.isArray(localMatch.episodes) || !localMatch.episodes.length) {
-                            return sSrv;
-                        }
-                        const srvEps = Array.isArray(sSrv.episodes) ? sSrv.episodes : [];
-                        const mergedEps = [...srvEps];
-                        for (const locEp of localMatch.episodes) {
-                            const locSeason = Math.max(1, Number(locEp.season) || 1);
-                            const existsInServer = mergedEps.some(e =>
-                                Math.max(1, Number(e.season) || 1) === locSeason &&
-                                Number(e.number) === Number(locEp.number)
-                            );
-                            if (!existsInServer) {
-                                mergedEps.push({ ...locEp, season: locSeason });
-                            }
-                        }
-                        mergedEps.sort((a, b) => {
-                            const sDiff = Math.max(1, Number(a.season) || 1) - Math.max(1, Number(b.season) || 1);
-                            return sDiff !== 0 ? sDiff : (Number(a.number) || 1) - (Number(b.number) || 1);
-                        });
-                        return {
-                            ...sSrv,
-                            episodes: mergedEps
-                        };
-                    })
-                );
-                safeSetItem(STORAGE_KEY, JSON.stringify(buildLightweightCatalogSnapshot(catalog)));
-                renderCatalog();
-                if (activeSeriesId && !playerView.classList.contains('hidden')) {
-                    const activeSeries = catalog.find(s => s.id === activeSeriesId);
-                    if (activeSeries) {
-                        renderPlayerEpisodesSidebar(activeSeries);
-                    }
-                }
-            } else if (!Array.isArray(catalog) || catalog.length === 0) {
-                catalog = JSON.parse(JSON.stringify(DEFAULT_CATALOG));
-                renderCatalog();
-            }
-            if (remote?.views?.episodeViews && typeof remote.views.episodeViews === 'object') {
-                safeSetItem(VIEW_COUNTS_STORAGE_KEY, JSON.stringify(remote.views.episodeViews));
-                renderDiscoverySections();
-            }
-            if (Array.isArray(remote.requests)) {
-                episodeRequests = remote.requests;
-                safeSetItem(REQUESTS_STORAGE_KEY, JSON.stringify(episodeRequests.slice(0, 50)));
-                updatePendingRequestsBadge();
-                if (!moderationModal.classList.contains('hidden')) {
-                    renderModerationRequests();
-                }
-            }
-            if (showNotice) {
-                showToast(`הנתונים רועננו מהשרת (${episodeRequests.length} בקשות ממתינות).`);
-            }
-            return true;
-        }
-
-        function saveWatchHistory() {
-            safeSetItem(HISTORY_STORAGE_KEY, JSON.stringify(watchHistory.slice(0, 25)));
-            safeSetItem(SECONDARY_HISTORY_STORAGE_KEY, JSON.stringify(secondaryHistory.slice(0, 25)));
-        }
-
-        function pushToSecondaryHistory(entry) {
-            if (!entry || !entry.seriesId) return;
-            const duplicateIdx = secondaryHistory.findIndex(
-                item => item.seriesId === entry.seriesId &&
-                    Math.max(1, Number(item.season) || 1) === Math.max(1, Number(entry.season) || 1) &&
-                    Number(item.episodeNumber) === Number(entry.episodeNumber)
-            );
-            if (duplicateIdx !== -1) {
-                secondaryHistory.splice(duplicateIdx, 1);
-            }
-            secondaryHistory.unshift({
-                ...entry,
-                season: Math.max(1, Number(entry.season) || 1),
-                archivedAt: Date.now()
-            });
-            secondaryHistory = secondaryHistory.slice(0, 20);
-        }
-
-        function saveActivePlayerState(seriesId, episodeIndex) {
-            if (!seriesId) {
-                try {
-                    localStorage.removeItem(ACTIVE_PLAYER_STORAGE_KEY);
-                } catch (err) {}
-                return;
-            }
-            const seriesObj = catalog.find(s => s.id === seriesId);
-            const epObj = seriesObj?.episodes?.[episodeIndex] || null;
-            safeSetItem(ACTIVE_PLAYER_STORAGE_KEY, JSON.stringify({
-                seriesId,
-                episodeIndex: Number(episodeIndex) || 0,
-                season: epObj ? Math.max(1, Number(epObj.season) || 1) : 1,
-                episodeNumber: epObj ? Number(epObj.number) || 1 : null,
-                updatedAt: Date.now()
-            }));
-        }
-
-        function loadSavedActivePlayerState() {
-            const raw = safeGetItem(ACTIVE_PLAYER_STORAGE_KEY);
-            if (!raw) return null;
-            try {
-                const parsed = JSON.parse(raw);
-                if (parsed && typeof parsed.seriesId === 'string' && parsed.seriesId) {
-                    return {
-                        seriesId: parsed.seriesId,
-                        episodeIndex: Math.max(0, parseInt(parsed.episodeIndex, 10) || 0),
-                        season: Math.max(1, parseInt(parsed.season, 10) || 1),
-                        episodeNumber: parsed.episodeNumber !== undefined && parsed.episodeNumber !== null ? Number(parsed.episodeNumber) : null
-                    };
-                }
-            } catch (err) {}
-            return null;
-        }
-
-        function savePlayerPrefs() {
-            persistAllState();
-        }
-
-        function formatClockTime(seconds) {
-            if (!isFinite(seconds) || seconds < 0) return '00:00';
-            const total = Math.floor(seconds);
-            const mins = String(Math.floor(total / 60)).padStart(2, '0');
-            const secs = String(total % 60).padStart(2, '0');
-            return `${mins}:${secs}`;
-        }
-
-        function getSavedPositionForEpisode(seriesId, episodeNumber, season = 1) {
-            const sNum = Math.max(1, Number(season) || 1);
-            const entry = watchHistory.find(
-                item => item.seriesId === seriesId &&
-                    Math.max(1, Number(item.season) || 1) === sNum &&
-                    Number(item.episodeNumber) === Number(episodeNumber)
-            );
-            return entry ? Number(entry.positionSec) || 0 : 0;
-        }
-
-        function recordWatchProgress(forceRender = false) {
-            if (!activeSeriesId) return;
-            const series = catalog.find(s => s.id === activeSeriesId);
-            const ep = series?.episodes?.[activeEpisodeIndex];
-            if (!series || !ep) return;
-
-            const epSeason = Math.max(1, Number(ep.season) || 1);
-            const isIframeMode = iframePlayer && !iframePlayer.classList.contains('hidden');
-            const cur = isIframeMode ? 0 : Math.max(0, Number(videoPlayer.currentTime) || 0);
-            const dur = !isIframeMode && isFinite(videoPlayer.duration) && videoPlayer.duration > 0 ? videoPlayer.duration : 0;
-            const completed = dur > 0 && cur >= dur - 8;
-            const positionToStore = completed ? 0 : cur;
-
-            const existingIdx = watchHistory.findIndex(
-                item => item.seriesId === series.id &&
-                    Math.max(1, Number(item.season) || 1) === epSeason &&
-                    Number(item.episodeNumber) === Number(ep.number)
-            );
-            const prevEntry = existingIdx !== -1 ? watchHistory[existingIdx] : null;
-            const finalPos = isIframeMode ? (Number(prevEntry?.positionSec) || 0) : positionToStore;
-
-            const entry = {
-                seriesId: series.id,
-                seriesTitle: series.title,
-                season: epSeason,
-                episodeIndex: activeEpisodeIndex,
-                episodeNumber: ep.number,
-                episodeTitle: ep.title || `פרק ${ep.number}`,
-                positionSec: finalPos,
-                completed: isIframeMode ? Boolean(prevEntry?.completed) : completed,
-                updatedAt: Date.now()
-            };
-
-            if (existingIdx !== -1) {
-                const prevTop = watchHistory[existingIdx];
-                const isDifferentEpisode =
-                    Math.max(1, Number(prevTop.season) || 1) !== epSeason ||
-                    Number(prevTop.episodeNumber) !== Number(ep.number);
-                const hadMeaningfulProgress = (Number(prevTop.positionSec) || 0) >= 3 || Boolean(prevTop.completed);
-                if (isDifferentEpisode && hadMeaningfulProgress) {
-                    pushToSecondaryHistory(prevTop);
-                }
-                watchHistory.splice(existingIdx, 1);
-            } else if (watchHistory.length > 0 && watchHistory[0].seriesId === series.id) {
-                const prevSeriesEntry = watchHistory[0];
-                if (((Number(prevSeriesEntry.positionSec) || 0) >= 3) || prevSeriesEntry.completed) {
-                    pushToSecondaryHistory(prevSeriesEntry);
-                }
-            }
-            watchHistory.unshift(entry);
-            saveWatchHistory();
-            saveActivePlayerState(series.id, activeEpisodeIndex);
-
-            const savedBadge = document.getElementById('savedResumeBadge');
-            if (savedBadge && !isIframeMode && finalPos >= 1) {
-                savedBadge.textContent = `נשמר ב-${formatClockTime(finalPos)}`;
-                savedBadge.classList.remove('hidden');
-            } else if (savedBadge) {
-                savedBadge.classList.add('hidden');
-            }
-
-            if (forceRender && !catalogView.classList.contains('hidden')) {
-                renderWatchHistory();
-            }
-        }
-
-        function renderWatchHistory() {
-            const listEl = document.getElementById('watchHistoryList');
-            if (!listEl) return;
-
-            if (!watchHistory.length) {
-                listEl.innerHTML = '<div class="col-span-full text-xs text-slate-400 bg-slate-900/60 border border-slate-800/80 rounded-xl p-4 text-center">עדיין לא נצפו פרקים. פתח פרק והמיקום שבו תעצור יישמר כאן אוטומטית.</div>';
-            } else {
-                listEl.innerHTML = watchHistory.slice(0, 6).map(item => {
-                    const sNum = Math.max(1, Number(item.season) || 1);
-                    const posLabel = item.completed
-                        ? 'נצפה עד הסוף'
-                        : item.positionSec >= 1
-                            ? `עצרת ב-${formatClockTime(item.positionSec)}`
-                            : 'התחלת צפייה';
-
-                    return `
-                        <button
-                            type="button"
-                            data-hist-series="${item.seriesId}"
-                            data-hist-season="${sNum}"
-                            data-hist-ep-num="${item.episodeNumber}"
-                            data-hist-ep-idx="${item.episodeIndex ?? 0}"
-                            class="history-item-btn text-right p-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-cyan-500/40 transition-all flex items-center gap-3 group"
-                        >
-                            <div class="w-11 h-11 rounded-xl bg-purple-600/20 border border-purple-500/30 flex items-center justify-center text-cyan-300 shrink-0 group-hover:scale-105 transition-transform">
-                                <i class="fa-solid fa-play text-xs"></i>
-                            </div>
-                            <div class="min-w-0 flex-1">
-                                <div class="text-xs font-black text-white truncate group-hover:text-cyan-300 transition-colors">${item.seriesTitle}</div>
-                                <div class="text-[11px] text-purple-300 font-bold truncate">עונה ${sNum} • פרק ${item.episodeNumber}${item.episodeTitle ? ` • ${item.episodeTitle}` : ''}</div>
-                                <div class="text-[11px] text-emerald-300 font-mono mt-0.5">${posLabel}</div>
-                            </div>
-                        </button>
-                    `;
-                }).join('');
-            }
-
-            let secondarySection = document.getElementById('secondaryHistorySection');
-            if (!secondarySection) {
-                secondarySection = document.createElement('div');
-                secondarySection.id = 'secondaryHistorySection';
-                secondarySection.className = 'pt-3 border-t border-slate-800/80 space-y-2.5';
-                listEl.parentElement?.appendChild(secondarySection);
-            }
-
-            if (!secondaryHistory.length) {
-                secondarySection.innerHTML = `
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs font-black text-amber-300 flex items-center gap-1.5">
-                            <i class="fa-solid fa-layer-group"></i>
-                            <span>היסטוריה שנייה (פרקים קודמים / חלופיים)</span>
-                        </span>
-                        <span class="text-[11px] text-slate-500">ריק כרגע</span>
-                    </div>
-                `;
-            } else {
-                secondarySection.innerHTML = `
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs font-black text-amber-300 flex items-center gap-1.5">
-                            <i class="fa-solid fa-layer-group"></i>
-                            <span>היסטוריה שנייה (${secondaryHistory.length})</span>
-                        </span>
-                        <span class="text-[11px] text-slate-400">מעבר מהיר לפרקים קודמים שצפית בהם</span>
-                    </div>
-                    <div id="secondaryHistoryList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                        ${secondaryHistory.slice(0, 6).map(item => {
-                            const sNum = Math.max(1, Number(item.season) || 1);
-                            const posLabel = item.completed
-                                ? 'הושלם בהיסטוריה 2'
-                                : item.positionSec >= 1
-                                    ? `נקודת שמירה: ${formatClockTime(item.positionSec)}`
-                                    : 'נצפה קודם';
-                            return `
-                                <button
-                                    type="button"
-                                    data-hist-series="${item.seriesId}"
-                                    data-hist-season="${sNum}"
-                                    data-hist-ep-num="${item.episodeNumber}"
-                                    data-hist-ep-idx="${item.episodeIndex ?? 0}"
-                                    class="history-item-btn text-right p-2.5 rounded-xl bg-amber-950/20 hover:bg-amber-950/35 border border-amber-500/25 hover:border-amber-400/50 transition-all flex items-center gap-3 group"
-                                >
-                                    <div class="w-9 h-9 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-300 shrink-0">
-                                        <i class="fa-solid fa-rotate-left text-xs"></i>
-                                    </div>
-                                    <div class="min-w-0 flex-1">
-                                        <div class="text-xs font-bold text-white truncate group-hover:text-amber-300 transition-colors">${item.seriesTitle}</div>
-                                        <div class="text-[11px] text-amber-200/90 font-bold truncate">עונה ${sNum} • פרק ${item.episodeNumber}${item.episodeTitle ? ` • ${item.episodeTitle}` : ''}</div>
-                                        <div class="text-[10px] text-slate-400 font-mono mt-0.5">${posLabel}</div>
-                                    </div>
-                                </button>
-                            `;
-                        }).join('')}
-                    </div>
-                `;
-            }
-
-            const parentContainer = listEl.parentElement || document;
-            parentContainer.querySelectorAll('.history-item-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    const sid = btn.dataset.histSeries;
-                    const sNum = Math.max(1, Number(btn.dataset.histSeason) || 1);
-                    const epNum = Number(btn.dataset.histEpNum);
-                    const series = catalog.find(s => s.id === sid);
-                    const matchedIdx = series?.episodes?.findIndex(
-                        ep => Math.max(1, Number(ep.season) || 1) === sNum && Number(ep.number) === epNum
-                    );
-                    const targetIdx = (matchedIdx !== undefined && matchedIdx >= 0)
-                        ? matchedIdx
-                        : (parseInt(btn.dataset.histEpIdx, 10) || 0);
-                    openPlayer(sid, targetIdx);
-                });
-            });
-        }
-
-        function updatePendingRequestsBadge() {
-            const badge = document.getElementById('pendingRequestsBadge');
-            if (!badge) return;
-            const count = Array.isArray(episodeRequests) ? episodeRequests.length : 0;
-            badge.textContent = String(count);
-            badge.classList.toggle('bg-amber-500', count > 0);
-            badge.classList.toggle('text-slate-950', count > 0);
-            badge.classList.toggle('bg-slate-800', count === 0);
-            badge.classList.toggle('text-slate-400', count === 0);
-        }
-
-        function showToast(message) {
-            const toast = document.getElementById('toastNotification');
-            const toastText = document.getElementById('toastText');
-            if (!toast || !toastText) return;
-            toastText.textContent = message;
-            toast.classList.remove('hidden');
-            clearTimeout(toastHideTimer);
-            toastHideTimer = setTimeout(() => {
-                toast.classList.add('hidden');
-            }, 3200);
-        }
-
-        function showPlayerControlsTemporarily() {
-            if (!videoContainer) return;
-            videoContainer.classList.remove('controls-hidden');
-            clearTimeout(controlsHideTimer);
-            if (!videoPlayer.paused && !videoPlayer.ended && ccSettingsPopover?.classList.contains('hidden')) {
-                controlsHideTimer = setTimeout(() => {
-                    if (!videoPlayer.paused && ccSettingsPopover?.classList.contains('hidden')) {
-                        videoContainer.classList.add('controls-hidden');
-                    }
-                }, 2400);
-            }
-        }
-
-        if (ccLanguageSelect) ccLanguageSelect.value = subtitleLanguage;
-        if (ccFontSizeSelect && playerPrefs.fontSize) ccFontSizeSelect.value = playerPrefs.fontSize;
-        if (ccOpacitySlider && playerPrefs.opacity !== undefined) ccOpacitySlider.value = playerPrefs.opacity;
-
-        function applySubtitleAppearance() {
-            if (ytCaptionText && ccFontSizeSelect) {
-                ytCaptionText.className = `text-white font-extrabold ${ccFontSizeSelect.value} leading-snug whitespace-pre-line`;
-            }
-            const fontSizeLabel = document.getElementById('fontSizeLabel');
-            if (fontSizeLabel && ccFontSizeSelect) {
-                const selectedOpt = ccFontSizeSelect.options[ccFontSizeSelect.selectedIndex];
-                fontSizeLabel.textContent = selectedOpt ? selectedOpt.textContent : 'רגיל';
-            }
-            const subLangLabel = document.getElementById('subLangLabel');
-            if (subLangLabel && ccLanguageSelect) {
-                const langOpt = ccLanguageSelect.options[ccLanguageSelect.selectedIndex];
-                subLangLabel.textContent = langOpt ? langOpt.textContent.split(' ')[0] : 'עברית';
-            }
-            if (ytSubtitleBox && ccOpacitySlider) {
-                const opacityVal = Math.max(0, Math.min(1, parseFloat(ccOpacitySlider.value) || 0));
-                ytSubtitleBox.style.backgroundColor = opacityVal > 0 ? `rgba(0, 0, 0, ${opacityVal})` : 'transparent';
-                const opacityLabel = document.getElementById('opacityValueLabel');
-                if (opacityLabel) {
-                    const pct = Math.round(opacityVal * 100);
-                    opacityLabel.textContent = pct === 0 ? '0% (שקוף)' : `${pct}%`;
-                }
-            }
-            if (ytSubtitleLayer) {
-                ytSubtitleLayer.style.display = ccEnabled ? 'flex' : 'none';
-            }
-            if (ytCcToggleBtn) {
-                if (ccEnabled) {
-                    ytCcToggleBtn.classList.add('text-cyan-300', 'border-b-2', 'border-cyan-400');
-                    ytCcToggleBtn.classList.remove('text-slate-400');
-                } else {
-                    ytCcToggleBtn.classList.remove('text-cyan-300', 'border-b-2', 'border-cyan-400');
-                    ytCcToggleBtn.classList.add('text-slate-400');
+            if (activeSeriesId && !playerView.classList.contains('hidden')) {
+                const activeSeries = catalog.find(s => s.id === activeSeriesId);
+                if (activeSeries) {
+                    renderPlayerEpisodesSidebar(activeSeries);
                 }
             }
         }
@@ -2300,6 +2166,7 @@
             const listEl = document.getElementById('playerEpisodesList');
             const seasonsBarEl = document.getElementById('playerSeasonsBar');
             const countEl = document.getElementById('sidebarEpCount');
+            const isAdmin = Boolean(userSession && userSession.isAdmin);
             const eps = (series?.episodes || []).map(ep => ({
                 ...ep,
                 season: Math.max(1, Number(ep.season) || 1)
@@ -2367,23 +2234,38 @@
                 const subNote = savedPos >= 1
                     ? `עצרת ב-${formatClockTime(savedPos)}`
                     : (ep.title || `פרק ${ep.number}`);
+                const deleteBtnHtml = isAdmin
+                    ? `
+                        <button
+                            type="button"
+                            data-del-ep-idx="${idx}"
+                            title="מחק פרק (מנהל בלבד)"
+                            class="del-ep-btn w-7 h-7 rounded-lg bg-rose-950/60 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-800/70 flex items-center justify-center transition-colors shrink-0"
+                        >
+                            <i class="fa-solid fa-trash text-[11px]"></i>
+                        </button>
+                    `
+                    : '';
 
                 return `
-                    <button
-                        type="button"
-                        data-ep-idx="${idx}"
-                        class="ep-select-btn w-full text-right p-3 rounded-xl border transition-all flex items-center justify-between gap-2 ${
-                            isActive
-                                ? 'bg-purple-600/25 border-purple-500 text-white'
-                                : 'bg-slate-900/80 hover:bg-slate-800 border-slate-800 text-slate-300'
-                        }"
-                    >
-                        <div class="min-w-0">
-                            <div class="text-xs font-black ${isActive ? 'text-cyan-300' : 'text-purple-300'}">עונה ${ep.season} • פרק ${ep.number}</div>
-                            <div class="text-xs font-bold truncate">${subNote}</div>
-                        </div>
-                        <i class="fa-solid fa-play text-xs ${isActive ? 'text-cyan-300' : 'text-slate-500'}"></i>
-                    </button>
+                    <div class="rounded-xl border transition-all flex items-center justify-between gap-2 p-2.5 ${
+                        isActive
+                            ? 'bg-purple-600/25 border-purple-500 text-white'
+                            : 'bg-slate-900/80 hover:bg-slate-800 border-slate-800 text-slate-300'
+                    }">
+                        <button
+                            type="button"
+                            data-ep-idx="${idx}"
+                            class="ep-select-btn flex-1 min-w-0 text-right flex items-center justify-between gap-2"
+                        >
+                            <div class="min-w-0">
+                                <div class="text-xs font-black ${isActive ? 'text-cyan-300' : 'text-purple-300'}">עונה ${ep.season} • פרק ${ep.number}</div>
+                                <div class="text-xs font-bold truncate">${subNote}</div>
+                            </div>
+                            <i class="fa-solid fa-play text-xs ${isActive ? 'text-cyan-300' : 'text-slate-500'}"></i>
+                        </button>
+                        ${deleteBtnHtml}
+                    </div>
                 `;
             }).join('');
 
@@ -2393,7 +2275,88 @@
                     openPlayer(series.id, parseInt(btn.dataset.epIdx, 10) || 0);
                 });
             });
+
+            if (isAdmin) {
+                listEl.querySelectorAll('.del-ep-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        requestDeleteEpisode(series.id, parseInt(btn.dataset.delEpIdx, 10));
+                    });
+                });
+            }
         }
+
+        function requestDeleteEpisode(seriesId, epIdx) {
+            if (!userSession || !userSession.isAdmin) {
+                showToast('מחיקת פרקים זמינה למנהל בלבד.');
+                return;
+            }
+            const series = catalog.find(s => s.id === seriesId);
+            if (!series || !Array.isArray(series.episodes)) return;
+            if (series.episodes.length <= 1) {
+                showToast('לא ניתן למחוק את הפרק האחרון בסדרה — השאר לפחות פרק אחד.');
+                return;
+            }
+            const targetEp = series.episodes[epIdx];
+            if (!targetEp) return;
+
+            pendingDeleteEpisodeTarget = {
+                seriesId: series.id,
+                epIdx,
+                season: Math.max(1, Number(targetEp.season) || 1),
+                number: Number(targetEp.number) || (epIdx + 1)
+            };
+
+            const box = document.getElementById('adminDeleteConfirmBox');
+            const txt = document.getElementById('adminDeleteConfirmText');
+            if (txt) {
+                txt.textContent = `למחוק את "${series.title}" — עונה ${pendingDeleteEpisodeTarget.season}, פרק ${pendingDeleteEpisodeTarget.number}?`;
+            }
+            if (box) {
+                box.classList.remove('hidden');
+            }
+        }
+
+        function executeDeleteEpisode() {
+            if (!userSession || !userSession.isAdmin || !pendingDeleteEpisodeTarget) return;
+            const { seriesId, epIdx, season, number } = pendingDeleteEpisodeTarget;
+            pendingDeleteEpisodeTarget = null;
+            document.getElementById('adminDeleteConfirmBox')?.classList.add('hidden');
+
+            const series = catalog.find(s => s.id === seriesId);
+            if (!series || !Array.isArray(series.episodes)) return;
+            if (series.episodes.length <= 1) {
+                showToast('לא ניתן למחוק את הפרק האחרון בסדרה.');
+                return;
+            }
+
+            const removed = series.episodes.splice(epIdx, 1)[0];
+            if (!removed) return;
+
+            if (activeSeriesId === series.id) {
+                if (activeEpisodeIndex >= series.episodes.length) {
+                    activeEpisodeIndex = Math.max(0, series.episodes.length - 1);
+                }
+                const nextEp = series.episodes[activeEpisodeIndex];
+                activeSeasonNumber = Math.max(1, Number(nextEp?.season) || 1);
+                openPlayer(series.id, activeEpisodeIndex);
+            } else {
+                renderPlayerEpisodesSidebar(series);
+            }
+
+            saveCatalog();
+            renderCatalog();
+            showToast(`עונה ${season} פרק ${number} נמחק בהצלחה.`);
+        }
+
+        document.getElementById('cancelAdminDeleteBtn')?.addEventListener('click', () => {
+            pendingDeleteEpisodeTarget = null;
+            document.getElementById('adminDeleteConfirmBox')?.classList.add('hidden');
+        });
+
+        document.getElementById('confirmAdminDeleteBtn')?.addEventListener('click', () => {
+            executeDeleteEpisode();
+        });
 
         function resolveEmbedSource(rawUrl) {
             const urlStr = extractVideoInputValue(rawUrl);
