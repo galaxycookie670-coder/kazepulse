@@ -66,15 +66,21 @@ function normalizeCatalogSeriesList(rawList) {
     const list = Array.isArray(rawList) ? rawList : [];
     return list.map((s, sIdx) => {
         const rawEps = Array.isArray(s?.episodes) ? s.episodes : [];
-        const episodes = rawEps.map((ep, eIdx) => ({
-            ...ep,
-            season: Math.max(1, Number(ep?.season) || 1),
-            number: Number(ep?.number) > 0 ? Number(ep.number) : eIdx + 1,
-            title: String(ep?.title || '').trim(),
-            videoUrl: String(ep?.videoUrl || MAIN_SERVER_STREAM).trim() || MAIN_SERVER_STREAM,
-            subtitles: Array.isArray(ep?.subtitles) ? ep.subtitles : [],
-            subtitlesEn: Array.isArray(ep?.subtitlesEn) ? ep.subtitlesEn : []
-        }));
+        const episodes = rawEps.map((ep, eIdx) => {
+            const rawUrl = String(ep?.videoUrl || '').trim();
+            const safeVideoUrl = rawUrl && !rawUrl.startsWith('blob:') && !rawUrl.startsWith('data:')
+                ? rawUrl
+                : MAIN_SERVER_STREAM;
+            return {
+                ...ep,
+                season: Math.max(1, Number(ep?.season) || 1),
+                number: Number(ep?.number) > 0 ? Number(ep.number) : eIdx + 1,
+                title: String(ep?.title || '').trim(),
+                videoUrl: safeVideoUrl,
+                subtitles: Array.isArray(ep?.subtitles) ? ep.subtitles : [],
+                subtitlesEn: Array.isArray(ep?.subtitlesEn) ? ep.subtitlesEn : []
+            };
+        });
         return {
             ...s,
             id: String(s?.id || `series_${sIdx + 1}`).trim(),
@@ -107,7 +113,13 @@ function mergeTwoCatalogLists(baseCatalog, overlayCatalog) {
             if (!pEp) continue;
             const sNum = Math.max(1, Number(pEp.season) || 1);
             const eNum = Number(pEp.number) || 1;
-            epBySeasonNum.set(`${sNum}:${eNum}`, { ...pEp, season: sNum, number: eNum });
+            const pUrl = String(pEp.videoUrl || '').trim();
+            epBySeasonNum.set(`${sNum}:${eNum}`, {
+                ...pEp,
+                season: sNum,
+                number: eNum,
+                videoUrl: (pUrl && !pUrl.startsWith('blob:') && !pUrl.startsWith('data:')) ? pUrl : MAIN_SERVER_STREAM
+            });
         }
         for (const nEp of (inc.episodes || [])) {
             if (!nEp) continue;
@@ -117,8 +129,9 @@ function mergeTwoCatalogLists(baseCatalog, overlayCatalog) {
             const oldEp = epBySeasonNum.get(key);
             const incUrl = String(nEp.videoUrl || '').trim();
             const oldUrl = String(oldEp?.videoUrl || '').trim();
-            const hasRealNewUrl = Boolean(incUrl && incUrl !== MAIN_SERVER_STREAM && !incUrl.startsWith('blob:') && !incUrl.startsWith('data:'));
-            const hasRealOldUrl = Boolean(oldUrl && oldUrl !== MAIN_SERVER_STREAM && !oldUrl.startsWith('blob:') && !oldUrl.startsWith('data:'));
+            const hasValidNewUrl = Boolean(incUrl && !incUrl.startsWith('blob:') && !incUrl.startsWith('data:'));
+            const hasValidOldUrl = Boolean(oldUrl && !oldUrl.startsWith('blob:') && !oldUrl.startsWith('data:'));
+            const isNewCustomUrl = hasValidNewUrl && incUrl !== MAIN_SERVER_STREAM;
 
             epBySeasonNum.set(key, {
                 ...(oldEp || {}),
@@ -126,7 +139,7 @@ function mergeTwoCatalogLists(baseCatalog, overlayCatalog) {
                 season: sNum,
                 number: num,
                 title: String(nEp.title || oldEp?.title || '').trim(),
-                videoUrl: hasRealNewUrl ? incUrl : (hasRealOldUrl ? oldUrl : (incUrl && !incUrl.startsWith('blob:') ? incUrl : MAIN_SERVER_STREAM)),
+                videoUrl: isNewCustomUrl ? incUrl : (hasValidOldUrl ? oldUrl : (hasValidNewUrl ? incUrl : MAIN_SERVER_STREAM)),
                 subtitles: Array.isArray(nEp.subtitles) && nEp.subtitles.length > 0 ? nEp.subtitles : (oldEp?.subtitles || []),
                 subtitlesEn: Array.isArray(nEp.subtitlesEn) && nEp.subtitlesEn.length > 0 ? nEp.subtitlesEn : (oldEp?.subtitlesEn || [])
             });
